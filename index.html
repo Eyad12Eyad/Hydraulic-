@@ -1,1 +1,547 @@
 
+/* ===== lab0.js ===== */
+/* ===== المختبر / Lab : أدوات الرسم ===== */
+let labI=LS.get('fp_lab',0),labQ=LS.get('fp_labq',{}),labTm=null,LT=0;
+const LC={P:'var(--P)',T:'var(--R)',X:'var(--S)',O:'var(--mut)'};
+const LDEFS=`<defs><pattern id="lgr" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M14 0H0V14" fill="none" stroke="var(--tx)" stroke-width=".4" opacity=".07"/></pattern>
+<linearGradient id="lmet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7fb"/><stop offset=".35" stop-color="#cfd8e4"/><stop offset=".7" stop-color="#9aa8ba"/><stop offset="1" stop-color="#cfd8e4"/></linearGradient>
+<linearGradient id="lbar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".85"/><stop offset=".25" stop-color="#ffffff" stop-opacity=".15"/><stop offset=".75" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient>
+<linearGradient id="lpis" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b6577"/><stop offset=".5" stop-color="#1c2230"/><stop offset="1" stop-color="#3a4254"/></linearGradient>
+<linearGradient id="lld" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc766"/><stop offset="1" stop-color="#d98a12"/></linearGradient>
+<radialGradient id="lgl"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>`;
+const lsvg=(b,h)=>`<svg viewBox="0 0 420 ${h||270}" class="lsv" style="width:100%;height:auto;background:var(--card);border:1px solid var(--bd);border-radius:14px;font-family:inherit;direction:ltr">${LDEFS}<rect width="420" height="${h||270}" fill="url(#lgr)"/>${b}</svg>`;
+const lbi=s=>LANG==='ar'?String(s).replace(/[A-Za-z0-9][A-Za-z0-9 .%\/\-=·:+→←↑↓≥≤≈²³Δμτ]*/g,m=>'\u2066'+m.trim()+'\u2069'+(/ $/.test(m)?' ':'')):s;
+const ltx=(x,y,s0,o)=>{o=o||{};const s=lbi(s0);return `<text x="${x}" y="${y}" text-anchor="${o.a||'middle'}" style="fill:${o.c||'var(--tx)'};font-size:${o.sz||11}px;${o.b?'font-weight:700;':''}">${s}</text>`};
+const lf1=v=>(Math.round(v*10)/10).toFixed(1);
+function lpipe(pts,st,flow,rev,sp){const col=LC[st]||LC.O;const pl=pts.map(p=>p.join(',')).join(' ');let s=(st==='O'?'':`<polyline points="${pl}" fill="none" stroke="${col}" stroke-width="${flow?13+2*Math.sin(LT*6):10}" stroke-linecap="round" stroke-linejoin="round" opacity="${flow?.2:.1}"/><polyline points="${pl}" fill="none" stroke="var(--tx)" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" opacity=".28"/>`)+`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="${st==='O'?'butt':'round'}" stroke-linejoin="round" ${st==='O'?'stroke-dasharray="4 5"':''} opacity="${st==='O'?.5:.8}"/>`;
+ if(!flow)return s;const P=rev?pts.slice().reverse():pts,sg=[];let L=0;
+ for(let i=1;i<P.length;i++){const d=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);sg.push(d);L+=d}
+ const gap=14,off=(LT*(sp||45))%gap;
+ for(let d=off;d<L;d+=gap){let r=d,i=0;while(i<sg.length-1&&r>sg[i]){r-=sg[i];i++}const f=sg[i]?r/sg[i]:0;
+  s+=`<circle cx="${(P[i][0]+(P[i+1][0]-P[i][0])*f).toFixed(1)}" cy="${(P[i][1]+(P[i+1][1]-P[i][1])*f).toFixed(1)}" r="2.6" fill="#fff" stroke="${col}" stroke-width=".8"/>`}
+ return s}
+function ldash(pts,on){const d='M'+pts.map(p=>p.join(',')).join(' L');return `<path d="${d}" fill="none" stroke="${on?'var(--S)':'var(--mut)'}" stroke-width="2" stroke-dasharray="5 4" stroke-dashoffset="${on?(-LT*30).toFixed(1):0}" opacity="${on?1:.5}"/>`}
+/* cylinder: x,y,w,h ; p 0..1 ; stC/stR state of chambers ; vC/vR text ; ld load text */
+function lcyl(x,y,w,h,p,stC,stR,vC,vR,ld,nr){const pw=10,px=x+3+p*(w-6-pw),tip=px+pw/2+w+4;
+ let s=`<rect x="${x+2}" y="${y+4}" width="${w}" height="${h}" rx="5" fill="#000" opacity=".12"/>`+
+ `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="url(#lmet)" stroke="var(--tx)" stroke-width="2.5"/>`+
+ `<rect x="${x+3}" y="${y+3}" width="${Math.max(0,px-x-3)}" height="${h-6}" rx="2" fill="${LC[stC]||LC.O}" opacity="${stC==='O'?.25:.7}"/>`+
+ `<rect x="${px+pw}" y="${y+3}" width="${Math.max(0,x+w-px-pw-3)}" height="${h-6}" rx="2" fill="${LC[stR]||LC.O}" opacity="${stR==='O'?.25:.7}"/>`+
+ `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="url(#lbar)"/>`+
+ `<rect x="${px}" y="${y+3}" width="${pw}" height="${h-6}" rx="1.5" fill="url(#lpis)" stroke="var(--tx)" stroke-width="1"/>`+
+ `<rect x="${px+pw}" y="${y+h/2-4}" width="${tip-px-pw}" height="8" fill="url(#lmet)" stroke="var(--tx)" stroke-width="1.5"/>`+
+ `<rect x="${x-4}" y="${y+4}" width="4" height="${h-8}" rx="1" fill="var(--tx)"/><rect x="${x+w}" y="${y+4}" width="4" height="${h-8}" rx="1" fill="var(--tx)"/>`;
+ if(ld!==false)s+=`<rect x="${tip+1}" y="${y+h/2-12}" width="26" height="30" rx="4" fill="#000" opacity=".15"/><rect x="${tip}" y="${y+h/2-14}" width="26" height="28" rx="4" fill="url(#lld)" stroke="#8a5600" stroke-width="1.2"/><rect x="${tip+2}" y="${y+h/2-12}" width="22" height="8" rx="3" fill="#fff" opacity=".35"/>`+ltx(tip+13,y+h/2+4,ld||T('حمل','Load'),{c:'#fff',sz:9,b:1});
+ if(!nr)s+=ltx(x+24,y-4,'Cap'+(vC!=null?' '+vC:''),{sz:10,c:'var(--mut)'})+ltx(x+w-24,y-4,'Rod'+(vR!=null?' '+vR:''),{sz:10,c:'var(--mut)'});
+ return s}
+function larr(a,b,c,d){const an=Math.atan2(d-b,c-a),h=5;return `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="var(--tx)" stroke-width="1.6"/><polygon points="${c},${d} ${c-h*Math.cos(an-.45)},${d-h*Math.sin(an-.45)} ${c-h*Math.cos(an+.45)},${d-h*Math.sin(an+.45)}" fill="var(--tx)"/>`}
+function lvsym(x,y,pi,ty){const W=48,H=36;let s='';const g=(a,b,c,d)=>larr(x+a,y+b,x+c,y+d);
+ const stop=(px,py,up)=>`<line x1="${x+px}" y1="${y+py}" x2="${x+px}" y2="${y+py+(up?9:-9)}" stroke="var(--tx)" stroke-width="1.6"/><line x1="${x+px-5}" y1="${y+py+(up?9:-9)}" x2="${x+px+5}" y2="${y+py+(up?9:-9)}" stroke="var(--tx)" stroke-width="1.6"/>`;
+ if(pi===0){s+=ty?g(24,H,14,0)+g(34,0,40,H):g(14,H,14,0)+g(34,0,34,H)}
+ else if(pi===2){s+=ty?g(24,H,34,0)+g(14,0,8,H):g(14,H,34,0)+g(14,0,34,H)}
+ else{s+=stop(14,0,1)+stop(34,0,1)+(ty?stop(8,H,0)+stop(24,H,0)+stop(40,H,0):stop(14,H,0)+stop(34,H,0))}
+ return s}
+/* operators at strip ends (ISO 1219): spring, solenoid, lever, pilot, push */
+function lop(xe,y,dir,kind,on){const sk='stroke="var(--tx)" stroke-width="1.8" fill="none"';
+ const zz=len=>{let d=`M${xe},${y}`;const n=4,w=len/n;for(let i=0;i<n;i++)d+=` L${(xe+dir*w*(i+.5)).toFixed(1)},${y+(i%2?5:-5)}`;return d+` L${xe+dir*len},${y}`};
+ const bx=dir>0?xe+14:xe-28;
+ if(kind==='spring')return `<path d="${zz(16)}" ${sk}/>`;
+ if(kind==='sol')return `<path d="${zz(14)}" ${sk}/><rect x="${bx}" y="${y-13}" width="14" height="26" fill="${on?'var(--S)':'var(--card)'}" stroke="var(--tx)" stroke-width="1.8"/><line x1="${bx}" y1="${y+13}" x2="${bx+14}" y2="${y-13}" stroke="var(--tx)" stroke-width="1.4"/>`;
+ if(kind==='lever')return `<path d="${zz(12)}" ${sk}/><path d="M${xe+dir*12},${y} h${dir*6} M${xe+dir*18},${y-8} v16" ${sk}/><circle cx="${xe+dir*24}" cy="${y}" r="4" fill="var(--card)" stroke="var(--tx)" stroke-width="1.8"/>`;
+ if(kind==='pilot')return `<line x1="${xe}" y1="${y}" x2="${xe+dir*6}" y2="${y}" stroke="var(--tx)" stroke-width="1.8"/><polygon points="${xe+dir*6},${y} ${xe+dir*18},${y-6} ${xe+dir*18},${y+6}" fill="${on?'var(--S)':'var(--card)'}" stroke="var(--tx)" stroke-width="1.8"/>`;
+ if(kind==='push')return `<path d="M${xe},${y} h${dir*9} M${xe+dir*9},${y-8} v16" stroke="${on?'var(--S)':'var(--tx)'}" stroke-width="2.6" fill="none"/>`;
+ return ''}
+function lvs(cx,vy,idx,ty,two,ops,st){const W=48,H=36,pos=two?[0,2]:[0,1,2],k=two?(idx===0?0:1):idx,x0=cx-24-k*W,xr=x0+pos.length*W,ym=vy+H/2;st=st||{};let s='';
+ pos.forEach((pi,i)=>{const x=x0+i*W,a=i===k;s+=`<g opacity="${a?1:.55}">${a?`<rect x="${x-2}" y="${vy-2}" width="${W+4}" height="${H+4}" rx="3" fill="none" stroke="var(--S)" stroke-width="${(3+1.6*Math.sin(LT*5)).toFixed(1)}" opacity=".35"/>`:''}<rect x="${x}" y="${vy}" width="${W}" height="${H}" fill="${a?'var(--hl)':'var(--card)'}" stroke="var(--tx)" stroke-width="2"/>${lvsym(x,vy,pi,ty)}</g>`});
+ if(ops==='sol'){s+=lop(x0,ym,-1,'sol',st.a)+lop(xr,ym,1,'sol',st.b)+ltx(x0-21,ym-18,'Y1',{sz:10,b:1})+ltx(xr+21,ym-18,'Y2',{sz:10,b:1})}
+ else if(ops==='lever'){s+=lop(x0,ym,-1,'lever')+lop(xr,ym,1,'spring')}
+ else if(ops==='pilot'){s+=lop(x0,ym,-1,'pilot',st.a)+lop(xr,ym,1,'pilot',st.b)}
+ return s}
+const llamp=(x,y,t,on)=>`<rect x="${x-15}" y="${y-10}" width="30" height="20" rx="4" fill="${on?'var(--S)':'var(--card)'}" stroke="var(--tx)" stroke-width="1.5"/>${ltx(x,y+4,t,{sz:10,b:1,c:on?'#fff':'var(--mut)'})}`;
+const lpump=(x,y,nl)=>`<circle cx="${x}" cy="${y}" r="13" fill="var(--card)" stroke="var(--tx)" stroke-width="2"/><polygon points="${x-5},${y+5} ${x+5},${y+5} ${x},${y-7}" fill="var(--tx)"/><path d="M${x-13},${y} h-10 M${x-23},${y-5} v10" stroke="var(--tx)" stroke-width="2"/>`+(nl?'':ltx(x-30,y+4,T('مضخة','Pump'),{sz:10,c:'var(--mut)',a:'end'}));
+const ltank=(x,y)=>`<path d="M${x-11},${y} v11 h22 v-11" fill="none" stroke="var(--tx)" stroke-width="2"/>`;
+function lgau(x,y,v,mx,lb){const f=Math.max(0,Math.min(1,v/mx)),a=Math.PI*(1-f);return `<circle cx="${x}" cy="${y}" r="14" fill="var(--card)" stroke="var(--tx)" stroke-width="2"/><line x1="${x}" y1="${y}" x2="${(x+11*Math.cos(a)).toFixed(1)}" y2="${(y-11*Math.sin(a)).toFixed(1)}" stroke="var(--bad)" stroke-width="2.2"/>`+ltx(x,y+27,lb||(Math.round(v)+' bar'),{sz:10,b:1})}
+const lrel=(x,y,open)=>`<path d="M${x-22},${y} v22 h22 v-8" fill="none" stroke="var(--tx)" stroke-width="1.4" stroke-dasharray="4 3"/><path d="M${x},${y-14} v-3 l5,-3 l-10,-5 l10,-5 l-5,-3 v-3" fill="none" stroke="var(--tx)" stroke-width="1.6"/><rect x="${x-16}" y="${y-14}" width="32" height="28" fill="${open?'var(--hl)':'var(--card)'}" stroke="var(--tx)" stroke-width="2"/><path d="M${x-12},${y+(open?0:-9)} h22 m-5,-4 l5,4 l-5,4" fill="none" stroke="var(--tx)" stroke-width="1.7"/>`+ltx(x,y+38,'Relief',{sz:10,c:'var(--mut)'});
+const lchk=(x,y,open,lb,ang)=>{const c=open?'var(--ok)':'var(--bad)';return `<g transform="translate(${x} ${y}) rotate(${ang||0})"><rect x="-13" y="-10" width="26" height="20" rx="3" fill="var(--card)" opacity=".92"/><path d="M3,-8 L-6,0 L3,8" fill="none" stroke="var(--tx)" stroke-width="2"/><circle cx="${open?8:-1}" cy="0" r="4.5" fill="${open?'none':c}" stroke="${open?c:'var(--tx)'}" stroke-width="1.8"/></g>`+(lb?ltx(x,y-16,lb,{sz:9,c:'var(--mut)'}):'')};
+const lfcv=(x,y,op,lb,ang)=>{const g=1.5+6*op/100,c=11-2*g;return `<g transform="translate(${x} ${y}) rotate(${ang||0})"><rect x="-14" y="-12" width="28" height="24" fill="var(--card)" opacity=".92"/><path d="M-12,-11 Q0,${c.toFixed(1)} 12,-11 M-12,11 Q0,${(-c).toFixed(1)} 12,11" fill="none" stroke="var(--tx)" stroke-width="2.2"/><line x1="-13" y1="13" x2="13" y2="-13" stroke="var(--tx)" stroke-width="1.4"/><polygon points="13,-13 6,-11 11,-6" fill="var(--tx)"/></g>`+(lb?ltx(x,y+25,lb,{sz:9,c:'var(--mut)'}):'')};
+const latm=(x,y)=>`<polygon points="${x-7},${y+10} ${x+7},${y+10} ${x},${y}" fill="none" stroke="var(--tx)" stroke-width="2"/>`;
+/* controls */
+const lseg=(id,arr)=>`<div class="seg" id="${id}" style="margin:4px 0">${arr.map(a=>`<button class="b sec" data-v="${a[0]}">${a[1]}</button>`).join('')}</div>`;
+function lbind(id,cb,init){const bs=$$('#'+id+' [data-v]');const set=v=>{bs.forEach(b=>{b.classList.toggle('sec',b.dataset.v!==String(v))});cb(v)};bs.forEach(b=>b.onclick=()=>set(b.dataset.v));if(init!=null)set(init)}
+const lrng=(id,lbl,min,max,val,step,u)=>`<label style="display:block;margin-top:8px">${lbl}: <b id="${id}v" style="direction:ltr;display:inline-block">${val}</b> ${u||''}</label><input type="range" id="${id}" min="${min}" max="${max}" value="${val}" step="${step||1}" style="width:100%">`;
+const lrb=(id,f)=>{const e=$('#'+id);e.oninput=()=>{$('#'+id+'v').textContent=e.value;f(+e.value)};f(+e.value)};
+function lhold(id,cb){const e=$('#'+id);let t0=0;const dn=ev=>{ev.preventDefault();t0=Date.now();cb(1);e.classList.remove('sec')},up=()=>{if(!t0)return;const w=Math.max(0,380-(Date.now()-t0));t0=0;setTimeout(()=>{cb(0);e.classList.add('sec')},w)};
+ e.addEventListener('pointerdown',dn);['pointerup','pointerleave','pointercancel'].forEach(n=>e.addEventListener(n,up))}
+const lrd=a=>`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:2px">${a.map(i=>`<div style="flex:1;min-width:84px;padding:6px 9px;border:1px solid var(--bd);border-radius:10px;background:var(--card)"><div style="font-size:11px;color:var(--mut)">${i[0]}</div><b style="direction:ltr;display:block;unicode-bidi:plaintext;${i[2]?'color:'+i[2]:''}">${i[1]}</b></div>`).join('')}</div>`;
+const llg=()=>`<div style="display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--mut);margin-bottom:6px">${[['P',T('ضغط / تغذية','Pressure / supply')],['T',T('رجوع إلى الخزان / عادم','Return / exhaust')],['X',T('محبوس','Trapped')],['O',T('خامل','Idle')]].map(a=>`<span><i style="display:inline-block;width:14px;height:6px;border-radius:3px;background:${LC[a[0]]};opacity:${a[0]==='O'?.4:.85};vertical-align:middle"></i> ${a[1]}</span>`).join('')}<span>○ ${T('نقاط بيضاء = اتجاه الجريان','white dots = flow direction')}</span><span><b style="color:var(--bad)">✕</b> ${T('نقطة الإغلاق: لا جريان (والمسار المتقطع خامل)','blocked point: no flow (dashed line = idle)')}</span></div>`;
+const lnote=t=>`<div class="warn" style="margin-top:8px">${t}</div>`;
+let LSPD=1,LPAU=0,LHIS=[],LFR=0;
+function lchart(){if(LHIS.length<3)return '';const W=380,H=90,n=LHIS.length;let mx=1;LHIS.forEach(h=>{mx=Math.max(mx,h[0]||0,h[1]||0)});
+ const ln=(k,c,d,sc)=>`<polyline fill="none" stroke="${c}" stroke-width="2" ${d?'stroke-dasharray="4 3"':''} points="${LHIS.map((h,i)=>(10+i*(W-20)/Math.max(n-1,1)).toFixed(1)+','+(H-8-(h[k]||0)/sc*(H-20)).toFixed(1)).join(' ')}"/>`;
+ return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block;direction:ltr"><rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="var(--card)" stroke="var(--bd)"/><line x1="10" y1="${H-8}" x2="${W-10}" y2="${H-8}" stroke="var(--mut)" stroke-width="1"/>${ln(0,'var(--P)',0,mx)}${ln(1,'var(--T)',0,mx)}${ln(2,'var(--mut)',1,100)}<text x="14" y="14" font-size="10" fill="var(--P)">${T('ضغط الغطاء','Cap pressure')} (max ${mx.toFixed(1)})</text><text x="150" y="14" font-size="10" fill="var(--T)">${T('ضغط الذراع','Rod pressure')}</text><text x="290" y="14" font-size="10" fill="var(--mut)">${T('الموضع %','Position %')}</text></svg>`}
+function labLoop(S,tick,draw){clearInterval(labTm);LHIS=[];LFR=0;const f=()=>{const e=$('#lsv');if(tab!=='lab'||!e){clearInterval(labTm);return}if(!LPAU){const dt=.04*LSPD;LT+=dt;tick(S,dt);if(LFT)lfault(S);if(++LFR%4===0){LHIS.push([S.pc!=null?S.pc:(S.pl||0),S.pr!=null?S.pr:0,(S.p!=null?S.p:(S.p1||0))*100]);if(LHIS.length>120)LHIS.shift()}}e.innerHTML=lsvg(draw(S),S.vh);const o=$('#lout');if(o)o.innerHTML=(S.out?S.out(S):'');const c=$('#lchart');if(c)c.innerHTML=lchart()};f();labTm=setInterval(f,40)}
+
+const lsrc=(x,y,lb)=>`<circle cx="${x}" cy="${y}" r="11" fill="var(--card)" stroke="var(--tx)" stroke-width="2"/><polygon points="${x-4},${y+4} ${x+4},${y+4} ${x},${y-6}" fill="none" stroke="var(--tx)" stroke-width="1.8"/><path d="M${x-11},${y} h-7 M${x-18},${y-4} v8" stroke="var(--tx)" stroke-width="2"/>`+ltx(x,y+25,lb===undefined?T('مصدر هواء','Air supply'):lb,{sz:10,c:'var(--mut)'});
+const lspring=(x1,x2,y)=>{let d='M'+x1+','+y,n=8,w=(x2-x1)/n;for(let i=0;i<n;i++)d+=` L${(x1+w*(i+.5)).toFixed(1)},${y+(i%2?6:-6)}`;return `<path d="${d} L${x2},${y}" fill="none" stroke="var(--tx)" stroke-width="1.6"/>`};
+/* single-acting cylinder with spring */
+function lcyl1(x,y,w,h,p,st,v,ld){const px=x+3+p*(w-16);return lcyl(x,y,w,h,p,st,'O',v,null,ld,1).replace('</rect>','</rect>')+lspring(px+10,x+w-3,y+h/2)+ltx(x+24,y-4,'Cap'+(v!=null?' '+v:''),{sz:10,c:'var(--mut)'})}
+
+const lx=(x,y)=>`<g transform="translate(${x} ${y})"><circle r="7.5" fill="#fff" stroke="var(--bad)" stroke-width="1.6"/><path d="M-3.5,-3.5 L3.5,3.5 M3.5,-3.5 L-3.5,3.5" stroke="var(--bad)" stroke-width="2.2" stroke-linecap="round"/></g>`;
+
+/* ---- وحدة التغذية: مصدر ← صمام فصل 3/2 ← وحدة تهيئة FRL ← صمام كروي ---- */
+function lchain(x,y,vert,L,flow){const pt=u=>vert?[x,y-u]:[x+u,y],g=(u,b)=>`<g transform="translate(${pt(u)[0]} ${pt(u)[1]}) rotate(${vert?-90:0})">${b}</g>`,sk='stroke="var(--tx)" stroke-width="1.8"';
+ let s='';[[9,19],[41,50],[86,94],[109,L]].forEach(a=>s+=lpipe([pt(a[0]),pt(a[1])],'P',flow!==false,false,40));
+ s+=g(0,`<circle r="9" fill="var(--card)" ${sk}/><polygon points="-3,-4 -3,4 4,0" fill="none" ${sk}/>`);
+ s+=g(30,`<rect x="-11" y="-10" width="22" height="20" fill="var(--card)" ${sk}/><line x1="0" y1="-10" x2="0" y2="10" ${sk}/><path d="M-9,0 h6 m-2,-2 l2,2 l-2,2" fill="none" ${sk}/><path d="M3,-5 v5 m-2,0 h4" fill="none" ${sk}/><polygon points="6,10 10,17 2,17" fill="none" ${sk}/><circle cx="-5" cy="-14" r="3.5" fill="var(--card)" ${sk}/>`);
+ s+=g(68,`<rect x="-18" y="-12" width="36" height="24" fill="var(--card)" ${sk}/><line x1="-4" y1="-12" x2="-4" y2="12" stroke="var(--tx)" stroke-width="1.4" stroke-dasharray="3 2"/><circle cx="8" cy="0" r="6" fill="none" ${sk}/><path d="M4,5 L12,-5" ${sk}/><text y="-15" text-anchor="middle" style="font-size:9px;fill:var(--mut);font-weight:700">FRL</text>`);
+ s+=g(101,`<path d="M-8,-7 L8,7 V-7 L-8,7 Z" fill="var(--card)" ${sk}/>`);
+ return s}
+/* صمام 3/2 بزر ضغط ونابض: open=يمرر الهواء ، nc=مغلق عادةً */
+function l32(cx,vy,open,nc,press){const ord=nc?[true,false]:[false,true],k=ord.findIndex(f=>f===open),x0=cx-24-k*48;
+ const sq=(x,fl)=>{const a=fl?open:!open;return `<g opacity="${a?1:.55}">${a?`<rect x="${x-2}" y="${vy-2}" width="52" height="40" rx="3" fill="none" stroke="var(--S)" stroke-width="${(3+1.6*Math.sin(LT*5)).toFixed(1)}" opacity=".35"/>`:''}<rect x="${x}" y="${vy}" width="48" height="36" fill="${a?'var(--hl)':'var(--card)'}" stroke="var(--tx)" stroke-width="2"/>${fl?larr(x+14,vy+36,x+14,vy):`<line x1="${x+14}" y1="${vy+36}" x2="${x+14}" y2="${vy+27}" stroke="var(--tx)" stroke-width="1.6"/><line x1="${x+9}" y1="${vy+27}" x2="${x+19}" y2="${vy+27}" stroke="var(--tx)" stroke-width="1.6"/>`+larr(x+14,vy,x+34,vy+36)}</g>`};
+ return sq(x0,ord[0])+sq(x0+48,ord[1])+lop(x0,vy+18,-1,'push',press)+lop(x0+96,vy+18,1,'spring')}
+/* خانق + مانع رجوع موازٍ على خط أفقي: fa = اتجاه المسموح للمانع (0 أو 180) */
+function lfcvc(x,y,op,fa,st,flow,rev,closed){const h=20;return lpipe([[x-h,y],[x-h,y+24],[x+h,y+24],[x+h,y]],st,flow,rev,60)+lchk(x,y+24,!closed,'',fa)+lfcv(x,y,op,'',0)+(closed?lx(x,y+24):'')}
+const lfilt=(x,y)=>`<polygon points="${x},${y-10} ${x+10},${y} ${x},${y+10} ${x-10},${y}" fill="var(--card)" stroke="var(--tx)" stroke-width="2"/><line x1="${x-10}" y1="${y}" x2="${x+10}" y2="${y}" stroke="var(--tx)" stroke-width="1.4" stroke-dasharray="3 2"/>`;
+
+/* ===== lab1.js ===== */
+/* ---- مخطط هيدروليكي مشترك: أسطوانة + صمام اتجاهي + مضخة + Relief + مقياس ---- */
+function hcirc(o){const ty=o.ty||0,cx=200,vy=110,pos=o.pos,I=pos==='I',II=pos==='II',idx=I?0:II?2:1,px=ty?200:190;
+ let s=lcyl(20,14,150,30,o.p,o.stC,o.stR,o.vC,o.vR,o.ld);
+ s+=lpipe([[190,110],[190,96],[36,96],[36,44]],o.stA,o.fA,o.rA,o.spA)+lpipe([[210,110],[210,82],[154,82],[154,44]],o.stB,o.fB,o.rB,o.spB);
+ s+=lvs(cx,vy,idx,ty,false,ty?'lever':'sol',{a:I,b:II});
+ s+=ltx(180,106,'A',{sz:10,c:'var(--mut)'})+ltx(220,106,'B',{sz:10,c:'var(--mut)'});
+ s+=lpipe([[px,206],[px,146]],'P',true,false,50)+lpipe([[px,258],[px,254]],'T',true,false,40)+lpipe([[px,236],[px,232]],'T',true,false,40)+lfilt(px,245)+lpump(px,219)+ltank(px,258)+ltx(px+22,248,T('فلتر','Filter'),{sz:9,c:'var(--mut)',a:'start'});
+ s+=lpipe([[px,180],[122,180]],o.rel?'P':'O',o.rel,false,60)+lrel(108,180,o.rel)+lpipe([[94,180],[60,180],[60,200]],o.rel?'T':'O',o.rel,false,60)+ltank(60,200);
+ s+=`<line x1="${px}" y1="196" x2="${px+26}" y2="196" stroke="var(--tx)" stroke-width="1.5"/>`+lgau(px+40,196,o.pp||0,100);
+ if(ty){s+=lpipe([[184,146],[184,164],[150,164]],II?'T':'O',II&&o.mv,false,40)+ltank(150,164)+lpipe([[216,146],[216,168],[340,168]],I?'T':'O',I&&o.mv,false,40)+ltank(340,168)+ltx(150,190,'T1',{sz:10,c:'var(--mut)'})+ltx(340,190,'T2',{sz:10,c:'var(--mut)'})+ltx(px-10,158,'P',{sz:10,c:'var(--mut)'});
+  s+=ltx(48,132,T('رافعة يدوية','Hand lever'),{sz:10,c:'var(--mut)'})+ltx(372,132,'5/3',{sz:12,b:1,c:'var(--mut)'})}
+ else{s+=lpipe([[210,146],[210,168],[340,168]],(I||II)&&o.mv?'T':'O',(I||II)&&o.mv,false,40)+ltank(340,168)+ltx(340,190,'T',{sz:10,c:'var(--mut)'})+ltx(180,158,'P',{sz:10,c:'var(--mut)'})+ltx(372,152,'4/3',{sz:12,b:1,c:'var(--mut)'})}
+ let m='';
+ if(pos==='C'){m+=lx(190,110)+lx(210,110)+(ty?lx(184,146)+lx(216,146):lx(210,146))}else if(ty){m+=I?lx(184,146):lx(216,146)}
+ if(!o.rel)m+=lx(128,180);
+ if(o.end)m+=ltx(92,58,T('نهاية الشوط: لا جريان','End of stroke: no flow'),{sz:9,b:1,c:'var(--bad)'});
+ return s+(o.over||'')+m}
+
+/* ---- H1: عكس الحركة بالصمام الاتجاهي ---- */
+function simH1(){
+ const S={pos:'C',ty:0,p:0,pc:0,pr:0,pp:0,load:25};
+ const tick=(S,dt)=>{const I=S.pos==='I',II=S.pos==='II';
+  if(I)S.p=Math.min(1,S.p+dt*.35);if(II)S.p=Math.max(0,S.p-dt*.35);
+  S.mv=(I&&S.p<1)||(II&&S.p>0);S.end=(I&&S.p>=1)||(II&&S.p<=0);
+  if(I){S.pc+=((S.mv?S.load:100)-S.pc)*.2;S.pr+=(0-S.pr)*.2}else if(II){S.pr+=((S.mv?S.load*2:100)-S.pr)*.2;S.pc+=(0-S.pc)*.2}
+  S.pp+=((S.pos==='C'||S.end?100:(I?S.load:S.load*2))-S.pp)*.2};
+ const draw=S=>{const I=S.pos==='I',II=S.pos==='II',C=S.pos==='C';
+  const stC=I?'P':II?'T':S.pc>3?'X':'O',stR=II?'P':I?'T':S.pr>3?'X':'O';
+  return hcirc({ty:S.ty,pos:S.pos,p:S.p,stC,stR,stA:stC,stB:stR,fA:S.mv,rA:II,fB:S.mv,rB:I,mv:S.mv,end:S.end,pp:S.pp,rel:S.pp>=98,vC:Math.round(S.pc)+' bar',vR:Math.round(S.pr)+' bar',spA:40+S.load,spB:40+S.load})};
+ S.out=S=>{const I=S.pos==='I',II=S.pos==='II';
+  const m=I?T('الوضع I: P→A و B→T. الزيت يدخل جهة الغطاء (Cap) ويخرج من جهة الذراع إلى الخزان، فالأسطوانة تمتد.','Position I: P→A and B→T. Oil enters the cap end and leaves the rod end to tank, so the cylinder extends.'):
+   II?T('الوضع II: P→B و A→T. الزيت يدخل جهة الذراع (Rod) ويخرج من الغطاء إلى الخزان، فالأسطوانة تنكمش.','Position II: P→B and A→T. Oil enters the rod end and leaves the cap end to tank, so the cylinder retracts.'):
+   T('الوضع الأوسط (0): كل المنافذ A وB وT مغلقة داخل الصمام. الزيت محبوس في جهتي المكبس (برتقالي) فتتوقف الأسطوانة، وتذهب المضخة إلى صمام الأمان.','Centre (0): A, B and T are blocked in the valve. Oil is trapped on both sides of the piston (orange) so the cylinder stops, and the pump flow goes over the relief valve.');
+  return llg()+lrd([[T('ضغط المضخة','Pump pressure'),Math.round(S.pp)+' bar',S.pp>=98?'var(--bad)':''],[T('ضغط الغطاء','Cap pressure'),Math.round(S.pc)+' bar'],[T('ضغط الذراع','Rod pressure'),Math.round(S.pr)+' bar'],[T('موضع المكبس','Piston'),Math.round(S.p*100)+' %'],['Relief',S.pp>=98?T('مفتوح','Open'):T('مغلق','Closed')]])+
+  lnote(m+(S.end?'<br><b>'+T('نهاية الشوط: المكبس لا يستطيع التقدم فيرتفع الضغط إلى ضبط الـ Relief (100 bar) ويمر كل تدفق المضخة عبره.','End of stroke: the piston cannot advance so the pressure rises to the relief setting (100 bar) and all pump flow goes over it.')+'</b>':'')+(II&&S.mv?'<br>'+T('أثناء الانكماش مساحة جهة الذراع نصف مساحة الغطاء تقريباً، لذلك يلزم ضغط أعلى لنفس القوة.','During retraction the rod-side area is about half the cap area, so a higher pressure is needed for the same force.'):''))};
+ return {S,tick,draw,ctl:`<label>${T('وضع الصمام','Valve position')}</label>${lseg('lpos',[['I',T('I (تمدد)','I (extend)')],['C','0'],['II',T('II (انكماش)','II (retract)')]])}<label>${T('نوع الصمام','Valve type')}</label>${lseg('lty',[['0',T('4/3 سولينويد (Y1/Y2)','4/3 solenoid (Y1/Y2)')],['1',T('5/3 يدوي (منفذا خزان)','5/3 manual (2 tank ports)')]])}${lrng('lld',T('ضغط الحمل على الغطاء','Load pressure (cap)'),5,60,25,5,'bar')}`,
+  bind(){lbind('lpos',v=>{S.pos=v},'C');lbind('lty',v=>{S.ty=+v},'0');lrb('lld',v=>{S.load=v})}}}
+
+/* ---- H2: قفل الدائرة بمانع رجوع Pilot ---- */
+function simH2(){
+ const S={pos:'C',chk:1,ld:1,p:.5,pc:0,pr:0,pp:0};
+ const tick=(S,dt)=>{const I=S.pos==='I',II=S.pos==='II';
+  if(I)S.p=Math.min(1,S.p+dt*.3);if(II)S.p=Math.max(0,S.p-dt*.3);
+  S.mv=(I&&S.p<1)||(II&&S.p>0);S.end=(I&&S.p>=1)||(II&&S.p<=0);S.drift=0;
+  if(S.pos==='C'&&!S.chk&&S.ld){S.p=Math.min(1,S.p+dt*.05);S.drift=1}
+  if(I){S.pc+=((S.mv?15:100)-S.pc)*.2;S.pr+=(0-S.pr)*.2}else if(II){S.pr+=((S.mv?(S.ld?60:20):100)-S.pr)*.2;S.pc+=(0-S.pc)*.2}
+  else if(S.ld&&S.chk===0){S.pr+=(0-S.pr)*.02}
+  S.pp+=((S.pos==='C'||S.end?100:(I?15:S.pr))-S.pp)*.2};
+ const draw=S=>{const I=S.pos==='I',II=S.pos==='II',C=S.pos==='C';
+  const stC=I?'P':II?'T':S.pc>3?'X':'O',stR=II?'P':I?'T':S.pr>3?'X':'O';
+  let ov='';
+  if(S.chk){const open=!C;
+   ov+=ldash([[154,78],[62,78],[62,70],[47,70]],II)+ldash([[36,88],[120,88],[120,63],[143,63]],I)+lchk(36,70,open,'',-90)+lchk(154,63,open,'',-90)+
+   ltx(90,74,'Pilot',{sz:9,c:'var(--S)'});
+   if(C)ov+=lx(36,70)+lx(154,63)+ltx(320,70,T('كلا المانعين مغلق ⇒ الزيت محبوس','Both checks closed ⇒ oil locked'),{sz:10,c:'var(--bad)',b:1})}
+  if(S.ld)ov+=`<path d="M${290+S.p*0},120 v26 m-6,-8 l6,8 l6,-8" stroke="var(--S)" stroke-width="3" fill="none" opacity="0"/>`;
+  return hcirc({ty:0,pos:S.pos,p:S.p,stC,stR,stA:stC,stB:stR,fA:S.mv,rA:II,fB:S.mv,rB:I,mv:S.mv,end:S.end,pp:S.pp,rel:S.pp>=98,vC:Math.round(S.pc)+' bar',vR:Math.round(S.pr)+' bar',ld:S.ld?T('سحب','Pull'):T('حمل','Load'),over:ov})};
+ S.out=S=>{const I=S.pos==='I',II=S.pos==='II',C=S.pos==='C';
+  let m;if(I)m=T('تمدد: الزيت يدخل جهة الغطاء عبر مانع A بحرية، وضغطه نفسه يصل كإشارة Pilot (الخط المتقطع) فيفتح مانع B ليخرج زيت جهة الذراع إلى الخزان.','Extending: oil enters the cap end through check A freely, and its pressure reaches check B as a pilot signal (dashed line), opening it so rod-end oil can leave to tank.');
+  else if(II)m=T('انكماش: الزيت يدخل جهة الذراع عبر مانع B، وضغطه يفتح مانع A (Pilot) ليخرج زيت جهة الغطاء.','Retracting: oil enters the rod end through check B and its pressure opens check A (pilot) so cap-end oil can leave.');
+  else if(S.chk)m=T('الوضع الأوسط: لا يوجد ضغط Pilot فيُغلق المانعان ويُحبس الزيت. حتى مع حمل يسحب القضيب للخارج تبقى الأسطوانة ثابتة تماماً، فالمانع يغلق بإحكام (كرة على مقعد).','Centre: no pilot pressure so both checks close and trap the oil. Even with a load pulling the rod out the cylinder stays put because the check seals positively (ball on seat).');
+  else m=T('بدون مانعي رجوع: بكرة الصمام الاتجاهي ليست محكمة تماماً، فيتسرب الزيت ببطء ويزحف المكبس تحت الحمل (انظر موضع المكبس يتغير).','Without checks a spool valve is never perfectly tight, so oil leaks slowly and the piston creeps under the load (watch the piston position change).');
+  return llg()+lrd([[T('ضغط الغطاء','Cap pressure'),Math.round(S.pc)+' bar'],[T('ضغط الذراع','Rod pressure'),Math.round(S.pr)+' bar'],[T('موضع المكبس','Piston'),Math.round(S.p*100)+' %',S.drift?'var(--bad)':''],[T('الانزلاق','Drift'),S.drift?T('نعم يزحف','Yes, creeping'):T('لا','No'),S.drift?'var(--bad)':'var(--ok)']])+lnote(m)};
+ return {S,tick,draw,ctl:`<label>${T('وضع الصمام','Valve position')}</label>${lseg('lpos',[['I',T('تمدد','Extend')],['C',T('وسط 0','Centre 0')],['II',T('انكماش','Retract')]])}<label>${T('الدائرة','Circuit')}</label>${lseg('lchk',[['1',T('مع مانعي رجوع Pilot','With pilot checks')],['0',T('بدونهما','Without')]])}<label>${T('الحمل','Load')}</label>${lseg('lld',[['1',T('حمل يسحب القضيب للخارج','Load pulls rod out')],['0',T('بدون سحب','No pulling')]])}`,
+  bind(){lbind('lpos',v=>{S.pos=v},'C');lbind('lchk',v=>{S.chk=+v},'1');lbind('lld',v=>{S.ld=+v},'1')}}}
+
+/* ---- H3: Meter-in / Meter-out ---- */
+function simH3(){
+ const FG={1:{pos:'I',line:'A',mt:'in'},2:{pos:'II',line:'B',mt:'in'},3:{pos:'I',line:'B',mt:'out'},4:{pos:'II',line:'A',mt:'out'}};
+ const S={fig:1,pos:'I',op:50,ld:'R',Fp:15,p:0,pc:0,pr:0,pp:0,v:0};
+ const Qp=12,Ac=20,Ar=14,Vc=.5,Vr=.35,RV=80;
+ const phys=S=>{const g=FG[S.fig],ext=S.pos==='I',Af=ext?Ac:Ar,Ar_=ext?Ar:Ac,F=S.Fp*Ac,Qf=20*S.op/100,assist=S.ld==='O';
+  const met=S.pos===g.pos,V=ext?Vc:Vr;let t,run=0;
+  if(!met){t=V/Qp*60}else if(g.mt==='in'){t=V/Math.min(Qf,Qp)*60;if(assist){t=.8;run=1}}
+  else{const lim=ext?Qp*Ar/Ac:Qp*Ac/Ar;t=V/Math.min(Qf,lim)*60}
+  const need=V*60/t,surplus=Math.max(0,Qp-need),thr=met&&surplus>.05&&!run;
+  let pf,pr,pump;
+  if(!met){pf=F/Af;pr=0;pump=pf;if(assist){pf=0}}
+  else if(g.mt==='in'){pf=assist?0:F/Af;pr=0;pump=thr?RV:pf}
+  else{if(thr){pump=RV;pf=RV;pr=Math.max(0,(RV*Af+(assist?F:-F))/Ar_)}else{pump=F/Af;pf=pump;pr=0}}
+  return {t,met,run,surplus,thr,pf,pr,pump,Qf,need,dp:met?(g.mt==='in'?Math.max(0,pump-pf):pr):0}};
+ const tick=(S,dt)=>{const P=phys(S);S.P=P;const I=S.pos==='I',II=S.pos==='II';
+  if(I)S.p=Math.min(1,S.p+dt/P.t);if(II)S.p=Math.max(0,S.p-dt/P.t);
+  S.mv=(I&&S.p<1)||(II&&S.p>0);S.end=(I&&S.p>=1)||(II&&S.p<=0);S.v=S.mv?1/P.t:0;
+  let fc,fr,pc,pr;if(I){pc=P.pf;pr=P.pr}else if(II){pr=P.pf;pc=P.pr}else{pc=S.pc;pr=S.pr}
+  if(S.end){if(I){pc=RV;pr=0}else{pr=RV;pc=0}}
+  if(S.pos!=='C'){S.pc+=(pc-S.pc)*.2;S.pr+=(pr-S.pr)*.2}
+  S.pp+=((S.pos==='C'||S.end?RV:P.pump)-S.pp)*.2};
+ const draw=S=>{const g=FG[S.fig],I=S.pos==='I',II=S.pos==='II',C=S.pos==='C',P=S.P||phys(S);
+  const stC=I?'P':II?'T':S.pc>3?'X':'O',stR=II?'P':I?'T':S.pr>3?'X':'O',sp=20+110*S.v;
+  let ov='';const lineA=g.line==='A',bx=lineA?36:154,by=lineA?70:63;
+  const into=lineA?I:II; /* flow on that line goes into the cylinder */
+  const free=!C&&!P.met,ca=g.mt==='in'?90:-90;
+  if(lineA){ov+=lpipe([[36,58],[16,58],[16,82],[36,82]],free?(into?'P':'T'):'O',S.mv&&free,!into,70)+lchk(16,70,free,'',ca)}
+  else{ov+=lpipe([[154,54],[172,54],[172,72],[154,72]],free?(into?'P':'T'):'O',S.mv&&free,!into,70)+lchk(172,63,free,'',ca)}
+  if(!free&&!C){ov+=lx(lineA?16:172,lineA?70:63)}
+  ov+=lfcv(bx,by,S.op,'FCV',90)+ltx(lineA?64:190,lineA?by+32:by+4,g.mt==='in'?'Meter-in':'Meter-out',{sz:10,b:1,c:'var(--S)',a:'start'});
+  return hcirc({ty:0,pos:S.pos,p:S.p,stC,stR,stA:stC,stB:stR,fA:S.mv,rA:II,fB:S.mv,rB:I,mv:S.mv,end:S.end,pp:S.pp,rel:S.pp>=RV-2&&(P.thr||C||S.end),vC:Math.round(S.pc)+' bar',vR:Math.round(S.pr)+' bar',spA:sp,spB:sp,over:ov})};
+ S.out=S=>{const g=FG[S.fig],P=S.P||phys(S),ext=S.pos==='I';let m='';
+  if(S.pos==='C')m=T('الصمام في الوضع الأوسط: الأسطوانة متوقفة. اختر I أو II.','Valve centred: the cylinder is stopped. Choose I or II.');
+  else if(!P.met)m=T('هذا هو الاتجاه غير المتحكَّم به: الزيت يتجاوز الخانق عبر صمام عدم الرجوع الموازي (الحلقة الجانبية) فتتحرك الأسطوانة بسرعة كاملة.','This is the uncontrolled direction: oil bypasses the throttle through the parallel check valve (side loop), so the cylinder moves at full speed.');
+  else if(g.mt==='in')m=T('Meter-in: الخانق على الخط الداخل إلى الأسطوانة، فهو يحدد تدفق الدخول. الفائض من تدفق المضخة يمر عبر صمام الأمان عند ضغطه (80 bar)، وهبوط الضغط كله يقع على الخانق.','Meter-in: the throttle sits on the line entering the cylinder so it sets the inflow. The surplus pump flow goes over the relief at its setting (80 bar) and the whole pressure drop falls across the throttle.');
+  else m=T('Meter-out: الخانق على الخط الراجع من الأسطوانة، فهو يحدد تدفق الخروج. يتولد ضغط خلفي في الجهة الراجعة يمسك الحمل، ويكون أعلى من ضغط المضخة بسبب فرق المساحتين.','Meter-out: the throttle sits on the line leaving the cylinder so it sets the outflow. A back pressure builds on the return side and holds the load; it can exceed pump pressure because of the area difference.');
+  if(P.run)m+='<br><b style="color:var(--bad)">'+T('تحذير: حمل ساحب مع Meter-in ⇒ الحمل يسبق التدفق ويهرب (Run-away) ويتكون فراغ وتكهّف في جهة الدخول. الحل: Meter-out أو صمام موازنة.','Warning: an overrunning load with meter-in ⇒ the load runs ahead of the flow (run-away) and cavitation forms on the inlet side. Fix: use meter-out or a counterbalance valve.')+'</b>';
+  return llg()+lrd([[T('زمن الشوط','Stroke time'),lf1(P.t)+' s'],[T('التدفق عبر FCV','Flow via FCV'),lf1(Math.min(P.Qf,Qp))+' L/min'],[T('تصريف عبر Relief','Over relief'),lf1(S.pos==='C'||S.end?Qp:P.thr?P.surplus:0)+' L/min'],[T('ضغط المضخة','Pump'),Math.round(S.pp)+' bar'],[T('ضغط الغطاء','Cap'),Math.round(S.pc)+' bar'],[T('ضغط الذراع','Rod'),Math.round(S.pr)+' bar',S.pr>RV+2?'var(--bad)':''],[T('هبوط ضغط FCV','FCV Δp'),Math.round(P.dp)+' bar']])+lnote(m)+`<div style="font-size:11px;color:var(--mut);margin-top:6px">${T('قيم توضيحية: مضخة 12 L/min، Relief 80 bar، مساحة الغطاء 20 cm² والذراع 14 cm²، شوط 250 mm.','Illustrative values: pump 12 L/min, relief 80 bar, cap area 20 cm², rod-side 14 cm², stroke 250 mm.')}</div>`};
+ return {S,tick,draw,ctl:`<label>${T('الشكل في الملزمة','Figure in the sheet')}</label>${lseg('lfig',[['1',T('1: Meter-in تمدد','1: meter-in ext')],['2',T('2: Meter-in انكماش','2: meter-in ret')],['3',T('3: Meter-out تمدد','3: meter-out ext')],['4',T('4: Meter-out انكماش','4: meter-out ret')]])}<label>${T('الاتجاه','Direction')}</label>${lseg('lpos',[['I',T('تمدد','Extend')],['C',T('إيقاف','Stop')],['II',T('انكماش','Retract')]])}<label>${T('نوع الحمل','Load type')}</label>${lseg('lld',[['R',T('مقاوم','Resisting')],['O',T('ساحب (Overrunning)','Overrunning')]])}${lrng('lop',T('فتحة الخانق FCV','FCV opening'),10,100,50,5,'%')}${lrng('lfp',T('ضغط الحمل المكافئ (على الغطاء)','Equivalent load (cap area)'),5,40,15,5,'bar')}`,
+  bind(){lbind('lfig',v=>{S.fig=+v;S.pos=FG[v].pos;lbind('lpos',x=>{S.pos=x},S.pos)},'1');lbind('lpos',v=>{S.pos=v},'I');lbind('lld',v=>{S.ld=v},'R');lrb('lop',v=>{S.op=v});lrb('lfp',v=>{S.Fp=v})}}}
+
+/* ---- H4: صمام التتابع Sequence ---- */
+function simH4(){
+ const S={vh:310,pos:'C',p1:0,p2:0,seq:60,l1:20,l2:40,pl:0,open:0,pc1:0,pc2:0,pr:0};
+ const REL=100;
+ const tick=(S,dt)=>{const I=S.pos==='I',II=S.pos==='II';S.m1=S.m2=0;S.err=0;S.stall=0;
+  if(I){
+   if(S.p1<1)S.pl+=(Math.min(S.l1,REL)-S.pl)*Math.min(1,dt*6);
+   else if(S.p2<1){if(!S.open)S.pl=Math.min(REL,S.pl+dt*25);else S.pl+=(Math.min(S.l2,REL)-S.pl)*Math.min(1,dt*6)}
+   else S.pl=Math.min(REL,S.pl+dt*40);
+   S.open=S.pl>=S.seq-.5?1:((S.p1<1&&S.seq<=S.l1)?1:(S.open&&S.p2>0&&S.p2<1?1:0));
+   S.never=S.p1>=1&&S.seq>REL;
+   const can1=S.p1<1&&S.l1<REL,can2=S.open&&S.p2<1&&S.l2<REL&&S.pl>=S.l2-.5;
+   if(S.open&&S.p2<1&&S.l2>=REL)S.stall=1;
+   const sp=(can1&&can2)?.2:.35;
+   if(can1){S.p1=Math.min(1,S.p1+dt*sp);S.m1=1}
+   if(can2){S.p2=Math.min(1,S.p2+dt*sp);S.m2=1}
+   if(can1&&can2)S.err=1}
+  else if(II){S.open=0;S.pl+=(30-S.pl)*Math.min(1,dt*6);if(S.p2>0){S.p2=Math.max(0,S.p2-dt*.35);S.m2=1}if(S.p1>0){S.p1=Math.max(0,S.p1-dt*.35);S.m1=1}}
+  else{S.pl+=(REL-S.pl)*Math.min(1,dt*4)*(S.p1>=1&&S.p2>=1?1:0)}
+  S.rel=S.pl>=REL-1&&I;
+  S.pc1=I?(S.p1<1?S.l1:S.pl):S.pc1*(II?.9:1);S.pc2=I?(S.open?(S.p2<1?S.l2:S.pl):0):S.pc2*(II?.9:1);S.pr=II?30:S.pr*.9};
+ const draw=S=>{const I=S.pos==='I',II=S.pos==='II';
+  const st1=I?'P':II?'T':S.pc1>3?'X':'O',st2=I?(S.open?'P':'O'):II?'T':S.pc2>3?'X':'O',stR=II?'P':I?'T':'O',stA=I?'P':II?'T':'O';
+  let s=lcyl(110,108,110,26,S.p1,st1,stR,Math.round(S.pc1)+'',Math.round(S.pr)+'',T('حمل1','L1'),0)+lcyl(110,14,110,26,S.p2,st2,stR,Math.round(S.pc2)+'',Math.round(S.pr)+'',T('حمل2','L2'),0);
+  s+=ltx(4,132,T('أسطوانة 1','Cyl 1'),{sz:10,b:1,a:'start'})+ltx(4,30,T('أسطوانة 2','Cyl 2'),{sz:10,b:1,a:'start'});
+  s+=lvs(300,176,I?0:II?2:1,0,false,'sol',{a:I,b:II})+ltx(281,172,'A',{sz:10,c:'var(--mut)'})+ltx(320,172,'B',{sz:10,c:'var(--mut)'});
+  s+=lpipe([[290,176],[290,162],[70,162],[70,146]],stA,S.m1||S.m2,II,60)+lpipe([[70,146],[126,146],[126,134]],st1,S.m1,II,60)+lpipe([[70,146],[70,117]],st1==='O'?stA:st1,S.m1||S.m2,II,60)+lpipe([[70,83],[70,52],[126,52],[126,40]],st2,S.m2,II,60);
+  s+=lpipe([[70,83],[30,83],[30,117],[70,117]],II?'T':'O',II&&S.m2,false,60)+lchk(30,100,II,'',90);
+  const o=S.open,ax=o?70:62;s+=`<path d="M70,126 H48 V100 H56" fill="none" stroke="var(--tx)" stroke-width="1.4" stroke-dasharray="4 3"/><path d="M84,100 h3 l3,5 l5,-10 l5,10 l5,-10 l3,5" fill="none" stroke="var(--tx)" stroke-width="1.6"/><rect x="56" y="83" width="28" height="34" fill="${o?'var(--hl)':'var(--card)'}" stroke="var(--tx)" stroke-width="2"/><path d="M${ax},112 V88 m-4,6 l4,-6 l4,6" fill="none" stroke="var(--tx)" stroke-width="1.7"/>`+`<path d="M110,100 H113 V62 H188" fill="none" stroke="var(--tx)" stroke-width="1.4" stroke-dasharray="4 3"/>`+ltank(188,62)+ltx(118,86,T('صمام التوالي','Sequence valve'),{sz:9,b:1,c:'var(--mut)',a:'start'})+ltx(118,98,o?T('مفتوح','OPEN'):T('مغلق','CLOSED'),{sz:10,b:1,c:o?'var(--ok)':'var(--bad)',a:'start'})+ltx(196,76,T('تصريف','Drain'),{sz:9,c:'var(--mut)',a:'start'});
+  s+=lpipe([[310,176],[310,164],[392,164],[392,152]],stR==='O'?'O':stR,S.m1||S.m2,I,60)+lpipe([[392,152],[392,60]],stR,S.m1||S.m2,I,60)+lpipe([[392,152],[204,152],[204,134]],stR,S.m1,I,60)+lpipe([[392,60],[204,60],[204,40]],stR,S.m2,I,60);
+  s+=lpipe([[290,239],[290,212]],'P',true,false,50)+lpump(290,252,1)+ltx(322,256,T('مضخة','Pump'),{sz:10,c:'var(--mut)',a:'start'})+lpipe([[290,265],[290,268]],'T',true,false,40)+lpipe([[290,286],[290,292]],'T',true,false,40)+lfilt(290,277)+ltx(312,280,T('فلتر','Filter'),{sz:9,c:'var(--mut)',a:'start'})+ltank(290,292);
+  s+=lpipe([[290,215],[214,215]],S.rel?'P':'O',S.rel,false,60)+lrel(200,215,S.rel)+lpipe([[186,215],[150,215],[150,234]],S.rel?'T':'O',S.rel,false,60)+ltank(150,234);
+  s+=`<line x1="290" y1="238" x2="266" y2="238" stroke="var(--tx)" stroke-width="1.5"/>`+lgau(252,238,S.pl,100);
+  s+=lpipe([[310,212],[310,224],[356,224]],(I||II)&&(S.m1||S.m2)?'T':'O',(I||II)&&(S.m1||S.m2),false,50)+ltank(356,224);
+  if(S.pos==='C')s+=lx(290,176)+lx(310,176)+lx(310,212);
+  if(!S.open&&S.pos!=='II')s+=lx(70,121);
+  if(!S.rel)s+=lx(219,215);
+  return s};
+ S.out=S=>{const I=S.pos==='I';let m,n=0;
+  if(S.pos==='C')m=T('الصمام الاتجاهي في الوضع 0. اضغط «تمدد» لبدء التتابع.','Directional valve at 0. Choose «Extend» to start the sequence.');
+  else if(I){if(S.err)m=T('خطأ تتابع: ضبط التوالي أقل من ضغط حمل الأسطوانة 1 (أو مساوٍ له) وحمل الأسطوانة 2 أخف، فيفتح الصمام قبل أن تنتهي الأولى وتتحرك الأسطوانتان معاً.','Sequence error: the sequence setting is at or below cylinder 1 load pressure and cylinder 2 load is lighter, so the valve opens before cylinder 1 finishes and both move together.');
+   else if(S.never)m=T('الأسطوانة 2 لن تتحرك أبداً: ضبط التوالي أعلى من أقصى ضغط متاح (Relief 100 bar) فلا يفتح الصمام.','Cylinder 2 will never move: the sequence setting is above the maximum available pressure (relief 100 bar) so the valve never opens.');
+   else if(S.stall)m=T('الأسطوانة 2 متوقفة: ضغط حملها أعلى من أقصى ضغط ممكن (ضبط الـ Relief 100 bar).','Cylinder 2 stalls: its load pressure is above the maximum available (relief 100 bar).');
+   else if(S.p1<1)m=T('1) الأسطوانة 1 تتحرك بضغط حملها فقط. صمام التوالي مغلق لأن الضغط أقل من ضبطه.','1) Cylinder 1 moves at its load pressure only. The sequence valve is closed because the pressure is below its setting.')+(S.seq<=S.l1?'<br>'+T('ملاحظة: الضبط أقل من حمل 1 فالصمام مفتوح مبكراً؛ يبقى التتابع صحيحاً فقط لأن الأسطوانة 2 تحتاج ضغطاً أكبر من حمل 1.','Note: the setting is below load 1 so the valve is open early; the sequence still works only because cylinder 2 needs more pressure than load 1.'):'');
+   else if(!S.open)m=T('2) الأسطوانة 1 وصلت نهاية الشوط ولا تستطيع التقدم، فيرتفع الضغط في الخط حتى يبلغ ضبط التوالي.','2) Cylinder 1 reached its end, cannot advance, so line pressure rises until it hits the sequence setting.');
+   else if(S.p2<1)m=T('3) بلغ الضغط ضبط التوالي فانفتح الصمام وصار الزيت يصل إلى الأسطوانة 2 فتتحرك.','3) Pressure reached the sequence setting, the valve opened and oil now reaches cylinder 2 so it moves.');
+   else m=T('4) الأسطوانتان ممتدتان: التتابع اكتمل والضغط عند ضبط الـ Relief.','4) Both cylinders are extended: sequence complete and pressure sits at the relief setting.')}
+  else m=T('الانكماش: الأسطوانة 2 تعود عبر صمام عدم الرجوع (مسار حر حول التوالي) والأسطوانة 1 عبر الصمام نفسه، لذلك يلزم صمام عدم الرجوع.','Retraction: cylinder 2 returns through the check valve (free path around the sequence valve), which is why the check valve is needed.');
+  return llg()+lrd([[T('ضغط الخط','Line pressure'),Math.round(S.pl)+' bar',S.rel?'var(--bad)':''],[T('ضبط التوالي','Sequence setting'),Math.round(S.seq)+' bar'],[T('أسطوانة 1','Cyl 1'),Math.round(S.p1*100)+' %'],[T('أسطوانة 2','Cyl 2'),Math.round(S.p2*100)+' %'],[T('صمام التوالي','Seq. valve'),S.open?T('مفتوح','Open'):T('مغلق','Closed'),S.open?'var(--ok)':'var(--bad)']])+lnote(m)+`<div style="font-size:11px;color:var(--mut);margin-top:6px">${T('أرقام توضيحية لتجربة العلاقة بين الضبط والأحمال (Relief ثابت 100 bar).','Illustrative numbers to explore the relation between settings and loads (relief fixed at 100 bar).')}</div>`};
+ return {S,tick,draw,ctl:`<label>${T('الأمر','Command')}</label>${lseg('lpos',[['I',T('تمدد','Extend')],['C',T('إيقاف','Stop')],['II',T('انكماش','Retract')]])}${lrng('lsq',T('ضبط صمام التوالي','Sequence valve setting'),10,110,60,5,'bar')}${lrng('ll1',T('ضغط حمل الأسطوانة 1','Cyl 1 load pressure'),5,90,20,5,'bar')}${lrng('ll2',T('ضغط حمل الأسطوانة 2','Cyl 2 load pressure'),5,110,40,5,'bar')}`,
+  bind(){lbind('lpos',v=>{S.pos=v},'C');lrb('lsq',v=>{S.seq=v});lrb('ll1',v=>{S.l1=v});lrb('ll2',v=>{S.l2=v})}}}
+
+/* ===== lab2.js ===== */
+/* ---- P1: الفراغ ووسادة الهواء ---- */
+function simP1(){
+ const S={mode:'vac',ps:6,d:30,m:1,by:190,x:0,vx:0,gap:0,pu:0};
+ const vacOf=ps=>-0.8*(1-Math.exp(-ps/2.2));
+ const tick=(S,dt)=>{
+  if(S.mode==='vac'){const vac=vacOf(S.ps),F=-vac*1e5*Math.PI*S.d*S.d/4e6,W=S.m*9.81;S.F=F;S.W=W;S.lift=F>W;S.vac=vac;
+   if(S.lift)S.by=Math.max(112,S.by-70*dt);else S.by=Math.min(190,S.by+90*dt)}
+  else{const A=Math.PI*50*50/4e6,preq=S.m*9.81/A/1e5;S.A=A;S.preq=preq;S.W=S.m*9.81;S.F=S.ps*1e5*A;S.fl=S.ps>=preq;
+   const tg=S.fl?Math.min(10,2+10*(S.ps/preq-1)):0;S.gap+=(tg-S.gap)*Math.min(1,dt*5);
+   if(S.pu){S.vx=S.fl?70:25;S.pu=Math.max(0,S.pu-dt)}
+   S.vx*=S.fl?Math.pow(.9,dt*10):Math.pow(.0005,dt);S.x+=S.vx*dt;if(S.x>90){S.x=90;S.vx=-S.vx*.5}if(S.x<-60){S.x=-60;S.vx=-S.vx*.5}}};
+ const draw=S=>{let s='';
+  if(S.mode==='vac'){const sp=25+S.ps*14,att=S.by<=112.5;
+   s+=lsrc(16,40,'')+ltx(4,66,T('هواء مضغوط','Compressed air'),{sz:10,c:'var(--mut)',a:'start'})+lpipe([[28,40],[50,40]],'P',true,false,sp)+lpipe([[50,40],[330,40]],'P',true,false,sp);
+   s+=`<path d="M50,26 L150,26 L190,35 L230,26 L330,26 M50,54 L150,54 L190,45 L230,54 L330,54" fill="none" stroke="var(--tx)" stroke-width="2.5"/>`;
+   s+=lpipe([[190,98],[190,46]],'T',!att&&S.by>113,false,40)+latm(346,34)+ltx(346,58,T('عادم','Exhaust'),{sz:10,c:'var(--mut)'});
+   s+=ltx(190,16,T('الاختناق: السرعة ↑ والضغط ↓ (برنولي)','Throat: velocity ↑, pressure ↓ (Bernoulli)'),{sz:10,b:1,c:'var(--S)'});
+   s+=`<path d="M176,98 L204,98 L212,112 L168,112 Z" fill="var(--card)" stroke="var(--tx)" stroke-width="2"/>`+ltx(240,106,T('كأس شفط','Suction cup'),{sz:10,c:'var(--mut)',a:'start'});
+   s+=`<rect x="170" y="${S.by.toFixed(1)}" width="40" height="24" rx="3" fill="var(--S)" opacity=".9"/>`+ltx(190,S.by+16,S.m+' kg',{sz:10,b:1,c:'#fff'});
+   s+=`<line x1="110" y1="214" x2="270" y2="214" stroke="var(--tx)" stroke-width="3"/>`;
+   const F=S.F||0;s+=`<line x1="190" y1="${(S.by+24+0).toFixed(1)}" x2="190" y2="${Math.max(120,S.by-0)}" stroke="none"/>`+(S.lift?larr(228,S.by+12,228,S.by-12):'')+ltx(262,S.by+16,'F='+Math.round(F)+' N',{sz:10,b:1,c:S.lift?'var(--ok)':'var(--bad)',a:'start'})+larr(152,S.by+4,152,S.by+22)+ltx(146,S.by+16,'W='+lf1(S.W||0)+' N',{sz:10,c:'var(--mut)',a:'end'});
+   s+=lgau(340,130,Math.abs(S.vac||0)*100,100,lf1(S.vac||0)+' bar')+ltx(340,108,T('مقياس فراغ','Vacuum gauge'),{sz:10,c:'var(--mut)'});
+   s+=ltx(60,250,T('السطح','Table'),{sz:10,c:'var(--mut)'})}
+  else{const px=150+S.x,gy=170,pt=gy-S.gap-24,A=S.A||19.6e-4;
+   s+=`<line x1="10" y1="${gy}" x2="410" y2="${gy}" stroke="var(--tx)" stroke-width="3"/>`;
+   for(let i=0;i<40;i++)s+=`<line x1="${10+i*10}" y1="${gy}" x2="${4+i*10}" y2="${gy+8}" stroke="var(--mut)" stroke-width="1"/>`;
+   s+=lsrc(16,pt+12)+lpipe([[28,pt+12],[px,pt+12]],'P',true,false,50);
+   s+=`<rect x="${px}" y="${pt}" width="120" height="24" rx="3" fill="var(--card)" stroke="var(--tx)" stroke-width="2.5"/>`+ltx(px+60,pt+16,T('وسادة هواء Ø50','Air bearing Ø50'),{sz:10,b:1})+
+   `<rect x="${px+20}" y="${pt-32}" width="80" height="32" rx="3" fill="var(--S)" opacity=".9"/>`+ltx(px+60,pt-12,S.m+' kg',{sz:11,b:1,c:'#fff'});
+   if(S.gap>1){for(const sd of [-1,1]){const x0=sd<0?px:px+120;s+=lpipe([[x0,pt+24],[x0+sd*22,gy-S.gap/2]],'T',true,false,60)}}
+   s+=`<rect x="${px+8}" y="${pt+24}" width="104" height="${Math.max(0,S.gap).toFixed(1)}" fill="var(--P)" opacity=".25"/>`;
+   s+=ltx(px+60,pt+44,S.fl?T('طبقة هواء: لا تماس صلب','Air film: no solid contact'):T('بلا طفو: تماس صلب واحتكاك','Not floating: solid contact, friction'),{sz:10,b:1,c:S.fl?'var(--ok)':'var(--bad)'});
+   s+=ltx(px+60,pt-40,S.fl?'':'',{sz:10})+(S.vx>3?larr(px+130,pt+12,px+160,pt+12):'');
+   s+=lgau(360,60,S.ps*1e5*0+ (S.ps||0)*100/ 7,100,lf1(S.ps)+' bar')+ltx(360,38,T('ضغط التغذية','Supply'),{sz:10,c:'var(--mut)'})+ltx(210,250,T('الخلوص (مبالغ فيه للتوضيح)','Gap (exaggerated)'),{sz:10,c:'var(--mut)'})}
+  return s};
+ S.out=S=>{if(S.mode==='vac'){const att=S.by<=112.5;
+   return llg()+lrd([[T('الفراغ','Vacuum'),lf1(S.vac||0)+' bar'],[T('قوة الرفع F=ΔP·A','Lift F=ΔP·A'),Math.round(S.F||0)+' N',S.lift?'var(--ok)':'var(--bad)'],[T('الوزن m·g','Weight m·g'),lf1(S.W||0)+' N'],[T('الحالة','State'),att?T('مرفوع','Lifted'):S.lift?T('يرتفع','Rising'):T('لا يرفع','Cannot lift'),att?'var(--ok)':'var(--bad)']])+
+   lnote(T('الهواء المضغوط يمر في اختناق مولّد الفراغ (Venturi) فتزداد سرعته ويهبط ضغطه الساكن تحت الجوي، فيسحب الهواء من الكأس. الفرق بين الضغط الجوي والفراغ داخل الكأس يضغط الجسم على الكأس بقوة F = ΔP × A. يرتفع الجسم عندما F > m·g (عملياً يُضاف معامل أمان نحو 2).','Compressed air accelerates through the venturi throat and its static pressure falls below atmospheric, drawing air from the cup. The difference between atmospheric pressure and the cup vacuum presses the object on the cup with F = ΔP × A. The object rises when F > m·g (in practice a safety factor of about 2 is added).'))+`<div style="font-size:11px;color:var(--mut);margin-top:6px">${T('منحنى الفراغ مقابل الضغط تقريبي (أقصى فراغ نحو -0.8 bar)؛ الأرقام الفعلية تختلف حسب المولّد.','The vacuum-vs-pressure curve is approximate (max about -0.8 bar); real figures depend on the generator.')}</div>`}
+  return llg()+lrd([[T('قوة الرفع F=p·A','Lift F=p·A'),Math.round(S.F||0)+' N'],[T('الوزن m·g','Weight m·g'),lf1(S.W||0)+' N'],[T('ضغط لازم للطفو','Pressure to float'),lf1(S.preq||0)+' bar'],[T('الحالة','State'),S.fl?T('طافية','Floating'):T('لا تطفو','Not floating'),S.fl?'var(--ok)':'var(--bad)'],[T('الاحتكاك','Friction'),S.fl?T('≈ 0','≈ 0'):'μ·m·g ≈ '+lf1(.3*(S.W||0))+' N']])+
+   lnote(T('يدخل الهواء من منفذ الدخل ويخرج من الثقوب الجانبية الصغيرة، فيتكوّن ضغط في الجيب الهوائي بين الوسادة والسطح. عندما تكون F = p·A أكبر من الوزن m·g ترتفع الوسادة وتطفو على طبقة هواء رقيقة فيختفي التماس الصلب ويقل الاحتكاك كثيراً: اضغط «ادفع» وقارن الحالتين.','Air enters through the inlet port and leaves through small side holes, building pressure in the air pocket between the pad and the surface. When F = p·A exceeds the weight m·g the pad lifts and floats on a thin air film, so solid contact disappears and friction nearly vanishes: press «Push» and compare both cases.'))};
+ return {S,tick,draw,ctl:`<label>${T('الجزء','Part')}</label>${lseg('lmd',[['vac',T('مولّد الفراغ + كأس شفط','Vacuum generator + cup')],['brg',T('وسادة الهواء','Air bearing')]])}${lrng('lps',T('ضغط التغذية','Supply pressure'),1,7,6,.5,'bar')}${lrng('lm',T('الكتلة','Mass'),1,8,1,1,'kg')}<div id="lcv">${lrng('ldd',T('قطر الكأس','Cup diameter'),10,50,30,5,'mm')}</div><div id="lcb" style="display:none"><div class="seg" style="margin-top:8px"><button class="b" id="lpush">${T('ادفع الوسادة','Push the pad')}</button></div></div>`,
+  bind(){lbind('lmd',v=>{S.mode=v;$('#lcv').style.display=v==='vac'?'block':'none';$('#lcb').style.display=v==='vac'?'none':'block'},'vac');lrb('lps',v=>{S.ps=v});lrb('lm',v=>{S.m=v});lrb('ldd',v=>{S.d=v});$('#lpush').onclick=()=>{S.pu=.3}}}}
+
+/* ---- P2: NO / NC + خط طويل ---- */
+function simP2(){
+ const S={nc:1,press:0,L:0,pc:0,p:0,ps:6,t0:0,delay:null,mv:0,last:null};
+ const tau=S=>.15+S.L/40;
+ const tick=(S,dt)=>{const open=S.nc?S.press:!S.press;if(S.last!==open){S.last=open;S.t0=LT;S.delay=null}S.open=open;
+  if(open)S.pc+=(S.ps-S.pc)*Math.min(1,dt/tau(S));else S.pc-=S.pc*Math.min(1,dt/(tau(S)*1.2));
+  const before=S.p;
+  if(S.pc>=2)S.p=Math.min(1,S.p+dt*.9*Math.min(1,(S.pc-1.5)/2));else if(S.pc<1.2)S.p=Math.max(0,S.p-dt*.9);
+  S.mv=S.p!==before;if(S.mv&&S.delay==null&&S.p>.01)S.delay=LT-S.t0};
+ const draw=S=>{const open=S.open,cx=110,vy=100,flow=open&&S.pc<S.ps-.15,exh=!open&&S.pc>.15;
+  const n=Math.round(S.L/6.7),pts=[[100,100],[100,72]],xs=114,xe=212;for(let i=0;i<n;i++){const ya=72+(i%2?14:-14);pts.push([xs+i*(xe-xs)/n,ya],[xs+(i+.5)*(xe-xs)/n,ya])}pts.push([222,72],[222,60]);
+  let s=lcyl1(206,30,90,30,S.p,S.pc>2?'P':S.pc>.3?'X':'O',lf1(S.pc)+' bar',T('حمل','Load'));
+  s+=lpipe(pts,open?'P':(exh?'T':'O'),flow||exh,exh,Math.max(15,70-S.L*1.2));
+  s+=l32(cx,vy,open,S.nc,S.press)+ltx(cx-4,92,'',{})+ltx(88,96,'2',{sz:10,c:'var(--mut)'})+ltx(90,152,'1',{sz:10,c:'var(--mut)'})+ltx(130,152,'3',{sz:10,c:'var(--mut)'});
+  s+=lchain(100,256,true,120,flow)+lpipe([[120,136],[120,150]],exh?'T':'O',exh,false,40)+latm(120,150);
+  s+=ltx(6,236,T('الزر: ','Button: ')+(S.press?T('مضغوط','Pressed'):T('محرَّر','Released')),{sz:10,b:1,c:S.press?'var(--S)':'var(--mut)',a:'start'});
+  s+=(open?lx(120,142):lx(100,142));
+  s+=ltx(160,50,T('خط طويل','Long line')+' '+S.L+' m',{sz:10,c:'var(--S)',b:1});
+  s+=lgau(320,180,S.pc*100/7,100,lf1(S.pc)+' bar')+ltx(320,156,T('ضغط الحجرة','Chamber'),{sz:10,c:'var(--mut)'});
+  s+=ltx(370,180,S.nc?'NC':'NO',{sz:18,b:1,c:'var(--pri)'});
+  return s};
+ S.out=S=>{const o=S.open;let m=S.nc?(o?T('الزر مضغوط ⇒ صمام NC (مغلق عادةً) فُتح: يتصل 1 بـ 2 فيمتلئ الخط والحجرة وتمتد الأسطوانة.','Button pressed ⇒ the NC (normally closed) valve opened: 1 connects to 2 so the line and chamber fill and the cylinder extends.'):T('الزر محرَّر ⇒ NC مغلق: المنفذ 1 مسدود والحجرة متصلة بالعادم 3 فينفّس الهواء وتعود الأسطوانة بالنابض.','Button released ⇒ NC closed: port 1 is blocked and the chamber is vented through 3, so the spring returns the cylinder.')):
+   (o?T('الزر محرَّر ⇒ صمام NO (مفتوح عادةً): الهواء يمر دائماً، فالأسطوانة ممتدة وهي في حالة الراحة.','Button released ⇒ NO (normally open) valve: air flows by default, so the cylinder rests extended.'):T('الزر مضغوط ⇒ NO قُطع: يُغلق 1 ويُفتح العادم فتعود الأسطوانة.','Button pressed ⇒ NO is cut: 1 is closed and the exhaust opens so the cylinder retracts.'));
+  return llg()+lrd([[T('ضغط الحجرة','Chamber'),lf1(S.pc)+' bar'],[T('الأسطوانة','Cylinder'),Math.round(S.p*100)+' %'],[T('ثابت الزمن τ','Time constant τ'),Math.round(tau(S)*1000)+' ms'],[T('تأخر الاستجابة','Response lag'),S.delay==null?'—':Math.round(S.delay*1000)+' ms']])+lnote(m+'<br>'+T('الهواء قابل للانضغاط، فكل خط طويل يضيف حجماً واحتكاكاً يجب أن يمتلئ قبل أن يرتفع الضغط في الحجرة. الأسطوانة لا تتحرك إلا عند تجاوز الضغط نحو 2 bar (نابض + احتكاك).','Air is compressible, so a long line adds volume and friction that must fill before the chamber pressure rises. The cylinder only moves once pressure exceeds about 2 bar (spring + friction).'))+`<div style="font-size:11px;color:var(--mut);margin-top:6px">${T('τ = 0.15 + L/40 ثانية: نموذج توضيحي بسيط وليس قياساً حقيقياً.','τ = 0.15 + L/40 s: a simple illustrative model, not a measurement.')}</div>`};
+ return {S,tick,draw,ctl:`<label>${T('نوع الصمام','Valve type')}</label>${lseg('lnc',[['1',T('NC مغلق عادةً','NC normally closed')],['0',T('NO مفتوح عادةً','NO normally open')]])}<div class="seg" style="margin-top:8px"><button class="b sec" id="lbt">${T('اضغط الزر (اضغط باستمرار)','Press button (hold)')}</button></div>${lrng('llL',T('طول الخط','Line length'),0,40,0,2,'m')}${lrng('lps',T('ضغط الشبكة','Supply'),3,8,6,.5,'bar')}`,
+  bind(){lbind('lnc',v=>{S.nc=+v},'1');lhold('lbt',v=>{S.press=v});lrb('llL',v=>{S.L=v});lrb('lps',v=>{S.ps=v})}}}
+
+/* ---- مخطط 5/2 مشترك للهوائيات (أسطوانة مزدوجة المفعول) ---- */
+function pcirc(o){const I=o.pos==='I',cx=200,vy=110;
+ let s=lcyl(20,14,150,30,o.p,o.stC,o.stR,o.vC,o.vR,o.ld);
+ s+=lpipe([[190,110],[190,96],[36,96],[36,44]],o.stA,o.fA,o.rA,o.sp)+lpipe([[210,110],[210,82],[154,82],[154,44]],o.stB,o.fB,o.rB,o.sp);
+ s+=lvs(cx,vy,I?0:2,1,true,'pilot',o.act||{})+ltx(180,106,'4',{sz:10,c:'var(--mut)'})+ltx(220,106,'2',{sz:10,c:'var(--mut)'})+ltx(200,170,'1',{sz:10,c:'var(--mut)'})+ltx(176,170,'5',{sz:10,c:'var(--mut)'})+ltx(224,170,'3',{sz:10,c:'var(--mut)'});
+ s+=lpipe([[184,146],[184,158]],!I&&o.mv?'T':'O',!I&&o.mv,false,40)+latm(184,158)+lpipe([[216,146],[216,158]],I&&o.mv?'T':'O',I&&o.mv,false,40)+latm(216,158);
+ return s+(o.over||'')+(I?lx(184,146):lx(216,146))}
+/* ---- P3: صمام موجَّه ثنائي Pilot (ذاكرة) ---- */
+function simP3(){
+ const S={pos:'II',s1:0,s2:0,p:0,pc:0,pr:0};
+ const tick=(S,dt)=>{if(S.s1&&!S.s2)S.pos='I';else if(S.s2&&!S.s1)S.pos='II';S.conf=S.s1&&S.s2;
+  const I=S.pos==='I';if(I)S.p=Math.min(1,S.p+dt*.4);else S.p=Math.max(0,S.p-dt*.4);S.mv=(I&&S.p<1)||(!I&&S.p>0);
+  S.pc+=((I?6:0)-S.pc)*Math.min(1,dt*5);S.pr+=((I?0:6)-S.pr)*Math.min(1,dt*5)};
+ const draw=S=>{const I=S.pos==='I',k=I?0:1,xl=200-24-k*48-18,xr=200-24-k*48+96+18;
+  const stC=I?'P':S.pc>.3?'T':'O',stR=I?(S.pr>.3?'T':'O'):'P';
+  let ov='';
+  ov+=lpipe([[200,252],[200,146]],'P',true,false,50)+lchain(40,252,false,160,true);
+  ov+=lpipe([[200,226],[80,226],[80,206]],'P',S.s1,false,50)+lpipe([[200,226],[260,226],[260,206]],'P',S.s2,false,50);
+  ov+=l32(90,170,S.s1,1,S.s1)+l32(270,170,S.s2,1,S.s2)+ltx(90,162,'S1',{sz:11,b:1})+ltx(270,162,'S2',{sz:11,b:1});
+  ov+=lpipe([[100,206],[100,216]],'O',false)+latm(100,216)+lpipe([[280,206],[280,216]],'O',false)+latm(280,216);
+  ov+=lpipe([[80,170],[80,128],[xl,128]],S.s1?'P':'O',S.s1,false,40)+lpipe([[260,170],[260,128],[xr,128]],S.s2?'P':'O',S.s2,false,40);
+  ov+=ltx(xl+4,118,'14',{sz:11,b:1,c:S.s1?'var(--S)':'var(--mut)'})+ltx(xr-4,118,'12',{sz:11,b:1,c:S.s2?'var(--S)':'var(--mut)'});
+  ov+=(S.s1?lx(100,210):lx(80,210))+(S.s2?lx(280,210):lx(260,210));
+  ov+=ltx(330,70,I?T('الذاكرة: الوضع I','Memory: position I'):T('الذاكرة: الوضع II','Memory: position II'),{sz:10,b:1,c:'var(--S)'});
+  return pcirc({pos:S.pos,p:S.p,stC,stR,stA:stC,stB:stR,fA:S.mv,rA:!I,fB:S.mv,rB:I,mv:S.mv,sp:55,vC:lf1(S.pc),vR:lf1(S.pr),act:{a:S.s1,b:S.s2},over:ov,noSup:1})};
+ S.out=S=>{const I=S.pos==='I';let m=S.conf?T('الإشارتان معاً: القوتان متعادلتان فتبقى البكرة في آخر وضع. لا بد من إزالة إحداهما قبل أن تنتقل البكرة بالأخرى.','Both signals together: the forces balance so the spool stays in its last position. One must be removed before the other can shift it.'):
+   S.s1?T('إشارة على Pilot 14: انتقلت البكرة، يتصل 1 بـ 4 فيدخل الهواء جهة الغطاء وتمتد الأسطوانة، وتتصل 2 بـ 3 للعادم.','Signal on pilot 14: the spool shifted, 1 connects to 4 so air enters the cap end and the cylinder extends, while 2 vents through 3.'):
+   S.s2?T('إشارة على Pilot 12: انتقلت البكرة، يتصل 1 بـ 2 فيدخل الهواء جهة الذراع وتنكمش الأسطوانة، وتتصل 4 بـ 5 للعادم.','Signal on pilot 12: the spool shifted, 1 connects to 2 so air enters the rod end and the cylinder retracts, while 4 vents through 5.'):
+   T('لا توجد إشارة الآن، لكن الصمام بلا نابض إرجاع فيبقى في آخر وضع (ذاكرة): الأسطوانة تكمل الحركة أو تبقى في مكانها رغم تحرير الزر.','No signal now, but with no return spring the valve stays in its last position (memory): the cylinder completes its stroke or stays put even though the button is released.');
+  return llg()+lrd([[T('ضغط الغطاء','Cap'),lf1(S.pc)+' bar'],[T('ضغط الذراع','Rod'),lf1(S.pr)+' bar'],[T('الأسطوانة','Cylinder'),Math.round(S.p*100)+' %'],[T('الذاكرة','Memory'),I?'14 → 1-4':'12 → 1-2']])+lnote(m)+`<div style="font-size:11px;color:var(--mut);margin-top:6px">${T('تنبيه: الملزمة لا تحدد أي Pilot يمدّد؛ اعتمدت الوضع الشائع (14 يمدّد، 12 يعيد).','Note: the sheet does not say which pilot extends; the common convention is used (14 extends, 12 retracts).')}</div>`};
+ return {S,tick,draw,ctl:`<div class="seg"><button class="b sec" id="ls1">S1 → Pilot 14 (${T('تمدد','extend')})</button><button class="b sec" id="ls2">S2 → Pilot 12 (${T('انكماش','retract')})</button></div><p style="font-size:12px;color:var(--mut);margin:6px 0 0">${T('اضغط الزر واتركه سريعاً (نبضة قصيرة)؛ الأسطوانة تكمل لأن الصمام يتذكر.','Tap a button briefly (a short pulse); the cylinder keeps going because the valve remembers.')}</p>`,
+  bind(){lhold('ls1',v=>{S.s1=v});lhold('ls2',v=>{S.s2=v})}}}
+
+/* ---- P4: التحكم باتجاه وسرعة الأسطوانة والمحرك (حسب مخطط الملزمة) ---- */
+function simP4(){
+ const S={mode:'cyl',mt:'in',d1:0,d2:0,dir:'C',opA:50,opB:50,p:0,pc:0,pr:0,ang:0,w:0,pos:'II',mpos:null,t:1.2,ctlOp:50};
+ const t0=1.2;
+ const tick=(S,dt)=>{S.dir=S.d1?'I':S.d2?'R':'C';
+  if(S.mode==='cyl'){if(S.dir==='I')S.pos='I';if(S.dir==='R')S.pos='II';
+   const I=S.pos==='I',ctlOp=S.mt==='out'?(I?S.opB:S.opA):(I?S.opA:S.opB),run=S.dir!=='C';
+   S.t=t0/(ctlOp/100);
+   if(run){const sp=1/S.t*(S.mt==='in'&&ctlOp<60?(1+Math.sin(LT*16)*.9):1);if(I)S.p=Math.min(1,S.p+dt*sp);else S.p=Math.max(0,S.p-dt*sp)}
+   S.mv=run&&((I&&S.p<1)||(!I&&S.p>0));
+   const back=.3+4*(1-ctlOp/100),feedIn=S.mt==='in'?1.5+3*(ctlOp/100):6;
+   if(run){const tf=S.mv?(S.mt==='out'?6:feedIn):6,tr=S.mv?(S.mt==='out'?back:0):0;if(I){S.pc+=(tf-S.pc)*.2;S.pr+=(tr-S.pr)*.2}else{S.pr+=(tf-S.pr)*.2;S.pc+=(tr-S.pc)*.2}}
+   S.ctlOp=ctlOp;S.back=back}
+  else{if(S.d1)S.mpos='I';else if(S.d2)S.mpos='II';const I=S.mpos==='I';
+   S.ctlOp=S.mpos?(S.mt==='out'?(I?S.opB:S.opA):(I?S.opA:S.opB)):0;S.w=S.mpos?(I?1:-1)*(40+320*S.ctlOp/100):0;S.ang+=S.w*dt}};
+ const loop=(x,y,op,fa,st,fl,rev,cl)=>lfcvc(x,y,op,fa,st,fl,rev,cl)+ltx(x,y-18,'FCV'+(x<200||S.mode==='mot'&&y<60?'1':'2'),{sz:9,c:'var(--mut)'});
+ const draw=S=>{
+  if(S.mode==='cyl'){const I=S.pos==='I',run=S.dir!=='C',inM=S.mt==='in';
+   const stC=I?(run?'P':'O'):(S.pc>.5?'T':'O'),stR=I?(S.pr>.5?'T':'O'):(run?'P':'O');
+   const cA=run&&(inM===I),cB=run&&(inM!==I),fA=inM?180:0,fB=inM?0:180,mv=S.mv;
+   let s=lcyl(120,14,120,30,S.p,stC,stR,lf1(S.pc),lf1(S.pr),T('حمل','Load'));
+   s+=lpipe([[80,110],[80,80],[136,80],[136,44]],stC,mv,!I,55)+lpipe([[280,110],[280,80],[224,80],[224,44]],stR,mv,I,55);
+   s+=lfcvc(108,80,S.opA,fA,!cA&&run?(I?'P':'T'):'O',mv&&!cA,!I,cA)+lfcvc(272,80,S.opB,fB,!cB&&run?(I?'T':'P'):'O',mv&&!cB,!I,cB)+ltx(108,62,'FCV1',{sz:9,c:'var(--mut)'})+ltx(272,62,'FCV2',{sz:9,c:'var(--mut)'});
+   s+=l32(90,110,S.d1,1,S.d1)+l32(290,110,S.d2,1,S.d2)+ltx(44,158,'DCV1',{sz:11,b:1})+ltx(244,158,'DCV2',{sz:11,b:1});
+   s+=lchain(40,252,false,160,true)+lpipe([[200,252],[200,176]],'P',true,false,50)+lpipe([[80,176],[280,176]],'P',false)+lpipe([[80,176],[80,146]],S.d1?'P':'O',S.d1&&mv,false,55)+lpipe([[280,176],[280,146]],S.d2?'P':'O',S.d2&&mv,false,55);
+   s+=lpipe([[100,146],[100,158]],'O',false)+latm(100,158)+lpipe([[300,146],[300,158]],'O',false)+latm(300,158);
+   s+=(S.d1?lx(100,150):lx(80,150))+(S.d2?lx(300,150):lx(280,150));
+   s+=ltx(210,226,T('خط التغذية من وحدة التهيئة','Supply from conditioning unit'),{sz:9,c:'var(--mut)',a:'start'});
+   return s}
+  const I=S.mpos==='I',run=!!S.mpos,inM=S.mt==='in',k=I?0:1,xl=200-24-k*48-18,xr=200-24-k*48+96+18;
+  const cA=run&&((inM&&I)||(!inM&&!I)),cB=run&&((inM&&!I)||(!inM&&I)),fa=inM?180:0,sp=run?20+90*S.ctlOp/100:0;
+  let s=`<circle cx="354" cy="66" r="34" fill="var(--card)" stroke="var(--tx)" stroke-width="3"/><g transform="rotate(${S.ang.toFixed(1)} 354 66)">`;
+  for(let i=0;i<6;i++)s+=`<line x1="354" y1="66" x2="${(354+28*Math.cos(i*Math.PI/3)).toFixed(1)}" y2="${(66+28*Math.sin(i*Math.PI/3)).toFixed(1)}" stroke="var(--P)" stroke-width="3.5" stroke-linecap="round" opacity=".5"/>`;
+  s+=`<circle cx="354" cy="66" r="5" fill="var(--tx)"/></g><polygon points="324,56 324,76 337,66" fill="var(--card)" stroke="var(--tx)" stroke-width="1.8"/><polygon points="384,56 384,76 371,66" fill="var(--card)" stroke="var(--tx)" stroke-width="1.8"/>`+ltx(354,116,T('محرك هوائي','Air motor'),{sz:10,b:1});
+  s+=lpipe([[190,130],[190,46],[322,46]],I?'P':run?'T':'O',run,!I,sp)+lpipe([[210,130],[210,86],[322,86]],I?'T':run?'P':'O',run,I,sp);
+  s+=lfcvc(255,46,S.opA,fa,!cA&&run?(I?'P':'T'):'O',run&&!cA,!I,cA)+lfcvc(266,86,S.opB,fa,!cB&&run?(I?'T':'P'):'O',run&&!cB,I,cB)+ltx(255,28,'FCV1',{sz:9,c:'var(--mut)'})+ltx(305,100,'FCV2',{sz:9,c:'var(--mut)'});
+  s+=lvs(200,130,I?0:2,1,true,'pilot',{a:S.d1,b:S.d2})+ltx(180,126,'4',{sz:10,c:'var(--mut)'})+ltx(220,126,'2',{sz:10,c:'var(--mut)'});
+  s+=lpipe([[184,166],[184,178]],!I&&run?'T':'O',!I&&run,false,40)+latm(184,178)+lpipe([[216,166],[216,178]],I&&run?'T':'O',I&&run,false,40)+latm(216,178)+(run?(I?lx(184,166):lx(216,166)):'');
+  s+=lchain(40,256,false,160,true)+lpipe([[200,256],[200,166]],'P',true,false,50)+lpipe([[200,236],[90,236],[90,226]],'P',S.d1,false,50)+lpipe([[200,236],[260,236],[260,226]],'P',S.d2,false,50);
+  s+=l32(100,190,S.d1,1,S.d1)+l32(270,190,S.d2,1,S.d2)+ltx(100,182,'DCV1',{sz:11,b:1})+ltx(270,182,'DCV2',{sz:11,b:1});
+  s+=lpipe([[90,190],[90,148],[xl,148]],S.d1?'P':'O',S.d1,false,40)+lpipe([[260,190],[260,148],[xr,148]],S.d2?'P':'O',S.d2,false,40);
+  s+=lpipe([[110,226],[110,236]],'O',false)+lpipe([[280,226],[280,236]],'O',false);
+  s+=(S.d1?lx(110,230):lx(90,230))+(S.d2?lx(280,230):lx(260,230));
+  return s};
+ S.vh=270;
+ S.out=S=>{const out=S.mt==='out';
+  if(S.mode==='cyl'){
+   let m=S.dir==='C'?T('اضغط DCV1 لتمديد الأسطوانة أو DCV2 لانكماشها. كل صمام 3/2 زر ونابض: عند الضغط يصل الهواء إلى جهة من الأسطوانة عبر خانقها FCV، وجهتها الأخرى تُفرَّغ عبر عادم الصمام الثاني.','Press DCV1 to extend the cylinder or DCV2 to retract it. Each is a 3/2 push-button spring-return valve: pressed, it feeds one side of the cylinder through its FCV while the other side vents through the other valve exhaust.'):
+   out?T('Meter-out (خنق العادم): الهواء يدخل حراً عبر المانع الموازي، ويخرج عبر الخانق فيتكوّن ضغط خلفي يثبّت السرعة. العلامة ✕ على المانع تعني أنه مغلق في هذا الاتجاه.','Meter-out: air enters freely through the parallel check and leaves through the throttle, building a back pressure that steadies the speed. ✕ on a check means it is closed in this direction.'):
+   T('Meter-in (خنق التغذية): الخانق على دخول الهواء فيرتفع الضغط ببطء وتميل الحركة إلى التقطع عند الفتحات الصغيرة. ✕ على المانع يعني أنه مغلق فيمر الهواء عبر الخانق.','Meter-in: the throttle is on the air inlet so pressure rises slowly and motion tends to jerk at small openings. ✕ on the check means it is closed so air must pass through the throttle.');
+   return llg()+lrd([[T('زمن الشوط','Stroke time'),S.dir==='C'?'—':lf1(S.t)+' s'],[T('الفتحة المؤثرة','Active FCV'),Math.round(S.ctlOp)+' %'],[T('ضغط الغطاء','Cap'),lf1(S.pc)+' bar'],[T('ضغط الذراع','Rod'),lf1(S.pr)+' bar'],[T('الحركة','Motion'),S.mt==='in'&&S.ctlOp<60&&S.dir!=='C'?T('متقطعة','Jerky'):T('ناعمة','Smooth'),S.mt==='in'&&S.ctlOp<60&&S.dir!=='C'?'var(--bad)':'var(--ok)']])+lnote(m)+`<div style="font-size:11px;color:var(--mut);margin-top:6px">${T('الأرقام توضيحية (ضغط شبكة 6 bar، أسرع شوط 1.2 s) وليست قياسات.','Numbers are illustrative (6 bar supply, fastest stroke 1.2 s), not measurements.')}</div>`}
+  return llg()+lrd([[T('الدوران','Rotation'),S.mpos?(S.mpos==='I'?T('مع عقارب الساعة','CW'):T('عكسها','CCW')):T('متوقف','Stopped')],[T('السرعة النسبية','Relative speed'),S.mpos?Math.round(S.ctlOp)+' %':'0 %']])+lnote(T('DCV1 وDCV2 يعطيان إشارة Pilot لصمام 5/2 ثنائي الـ Pilot، فيوجّه الهواء إلى أحد منفذي المحرك. الصمام بلا نابض فيتذكر آخر وضع: يستمر الدوران بعد تحرير الزر حتى تضغط الزر الآخر. FCV1 وFCV2 يضبطان السرعة في كل اتجاه دوران.','DCV1 and DCV2 send pilot signals to a double-pilot 5/2 valve that directs air to one motor port. With no spring it remembers its last position: rotation continues after the button is released until you press the other one. FCV1 and FCV2 set the speed in each direction of rotation.'))};
+ return {S,tick,draw,ctl:`<label>${T('الجهاز','Device')}</label>${lseg('lmd',[['cyl',T('أسطوانة مزدوجة المفعول','Double-acting cylinder')],['mot',T('محرك هوائي','Air motor')]])}<div class="seg" style="margin-top:8px"><button class="b sec" id="ld1">DCV1 (${T('تمدد / مع الساعة','extend / CW')})</button><button class="b sec" id="ld2">DCV2 (${T('انكماش / عكسها','retract / CCW')})</button></div><p style="font-size:12px;color:var(--mut);margin:6px 0 0">${T('اضغط باستمرار على الزر لتشغيل الصمام.','Hold a button to operate its valve.')}</p><label>${T('أسلوب الخنق','Throttling')}</label>${lseg('lmt',[['in',T('خنق التغذية Meter-in','Meter-in (supply)')],['out',T('خنق العادم Meter-out','Meter-out (exhaust)')]])}${lrng('lpa',T('فتحة FCV1','FCV1 opening'),10,100,50,5,'%')}${lrng('lpb',T('فتحة FCV2','FCV2 opening'),10,100,50,5,'%')}`,
+  bind(){lbind('lmd',v=>{S.mode=v},'cyl');lhold('ld1',v=>{S.d1=v});lhold('ld2',v=>{S.d2=v});lbind('lmt',v=>{S.mt=v},'in');lrb('lpa',v=>{S.opA=v});lrb('lpb',v=>{S.opB=v})}}}
+
+/* ---- P5: AND / OR ---- */
+function simP5(){
+ const S={m:'AND',a:0,b:0,p:0,pc:0};
+ const out=()=>S.m==='AND'?(S.a&&S.b?1:0):(S.a||S.b?1:0);
+ const tick=(S,dt)=>{S.o=out();S.pc+=((S.o?6:0)-S.pc)*Math.min(1,dt*5);const b=S.p;if(S.pc>=2)S.p=Math.min(1,S.p+dt*.7);else if(S.pc<1.2)S.p=Math.max(0,S.p-dt*.7);S.mv=S.p!==b};
+ const draw=S=>{const o=S.o,pb=(x,y,on,lb)=>`<rect x="${x-20}" y="${y-15}" width="40" height="30" fill="${on?'var(--hl)':'var(--card)'}" stroke="var(--tx)" stroke-width="2"/>`+(on?larr(x-6,y+15,x-6,y-15):`<line x1="${x-6}" y1="${y+15}" x2="${x-6}" y2="${y+6}" stroke="var(--tx)" stroke-width="1.6"/><line x1="${x-11}" y1="${y+6}" x2="${x-1}" y2="${y+6}" stroke="var(--tx)" stroke-width="1.6"/>`)+`<path d="M${x-6},${y-15} v${on?-6:-12} m-7,0 h14" stroke="var(--pri)" stroke-width="3" fill="none"/>`+lpipe([[x+12,y+15],[x+12,y+24]],'O',false)+latm(x+12,y+24)+ltx(x,y-36,lb,{sz:10,b:1});
+  let s=lcyl1(270,108,110,30,S.p,S.pc>2?'P':S.pc>.3?'X':'O',lf1(S.pc)+' bar',T('حمل','Load'));
+  s+=lchain(20,258,true,198,true)+lpipe([[20,60],[40,60]],'P',true,false,40)+lpipe([[20,140],[40,140]],'P',true,false,40);
+  s+=pb(60,60,S.a,'PB1')+pb(60,140,S.b,'PB2');
+  s+=lpipe([[80,60],[110,60],[110,118],[140,118]],S.a?'P':'O',S.a,false,45)+lpipe([[80,140],[110,140],[110,152],[140,152]],S.b?'P':'O',S.b,false,45);
+  s+=`<rect x="140" y="104" width="64" height="62" rx="6" fill="${o?'var(--hl)':'var(--card)'}" stroke="var(--tx)" stroke-width="2.5"/>`+ltx(172,96,S.m==='AND'?T('صمام الضغط المزدوج AND','Dual-pressure AND'):T('صمام Shuttle OR','Shuttle OR'),{sz:10,b:1});
+  if(S.m==='OR'){const bx=S.a&&!S.b?186:!S.a&&S.b?158:172;s+=`<circle cx="${bx}" cy="135" r="8" fill="var(--tx)"/><line x1="158" y1="135" x2="186" y2="135" stroke="var(--mut)" stroke-width="1" stroke-dasharray="3 3"/>`+ltx(172,160,T('الكرة تسد المدخل الخالي','ball seals the empty inlet'),{sz:8,c:'var(--mut)'})}
+  else{s+=`<rect x="152" y="${S.a?118:124}" width="40" height="${S.a?4:0}" fill="var(--S)"/>`+`<circle cx="156" cy="118" r="5" fill="${S.a?'var(--P)':'var(--mut)'}"/><circle cx="156" cy="152" r="5" fill="${S.b?'var(--P)':'var(--mut)'}"/>`+ltx(180,138,'&',{sz:26,b:1,c:o?'var(--ok)':'var(--mut)'})}
+  s+=lpipe([[204,135],[286,135],[286,138]],o?'P':'O',o&&S.pc<5.8,false,45);
+  s+=(S.a?'':lx(33,60))+(S.b?'':lx(33,140))+(o?'':lx(207,135))+(S.m==='OR'&&S.a&&!S.b?lx(140,152):'')+(S.m==='OR'&&S.b&&!S.a?lx(140,118):'')+ltx(172,198,T('الخرج: ','Output: ')+(o?1:0),{sz:13,b:1,c:o?'var(--ok)':'var(--bad)'});
+  return s};
+ S.out=S=>{const rows=[[0,0],[0,1],[1,0],[1,1]],f=S.m==='AND'?(a,b)=>a&&b?1:0:(a,b)=>a||b?1:0;
+  return llg()+`<table style="border-collapse:collapse;width:100%;text-align:center;font-size:13px;margin:6px 0"><tr style="color:var(--mut)"><th>PB1</th><th>PB2</th><th>${S.m}</th><th>${T('الأسطوانة','Cylinder')}</th></tr>${rows.map(r=>{const on=r[0]===S.a&&r[1]===S.b;return `<tr style="${on?'background:var(--hl);font-weight:700':''}"><td style="border:1px solid var(--bd);padding:3px">${r[0]}</td><td style="border:1px solid var(--bd);padding:3px">${r[1]}</td><td style="border:1px solid var(--bd);padding:3px">${f(r[0],r[1])}</td><td style="border:1px solid var(--bd);padding:3px">${f(r[0],r[1])?T('تمتد','Extends'):T('تعود','Returns')}</td></tr>`}).join('')}</table>`+
+  lnote(S.m==='AND'?T('AND: لا يخرج هواء إلا عندما يصل الهواء إلى المدخلين معاً (PB1 و PB2). هذا تقفيل أمان: الماكينة لا تعمل إلا إذا تحقق الشرطان، مثل إغلاق باب الحماية مع تشغيل الصمام اليدوي.','AND: air only comes out when both inlets are pressurised (PB1 and PB2). It is a safety interlock: the machine runs only if both conditions hold, such as the guard door closed plus the manual valve operated.'):
+   T('OR (Shuttle): يكفي مدخل واحد؛ تنتقل الكرة وتسد المدخل الخالي فلا يتسرب الهواء إلى الزر الآخر، ويخرج الهواء إلى الأسطوانة. يصلح للتحكم من أكثر من موقع (زر محلي وزر بعيد).','OR (shuttle): one inlet is enough; the ball moves to seal the empty inlet so air does not leak back to the other button, and air passes to the cylinder. It suits control from several places (local and remote button).'))};
+ return {S,tick,draw,ctl:`<label>${T('نوع المنطق','Logic')}</label>${lseg('lmd',[['AND','AND'],['OR','OR']])}<div class="seg" style="margin-top:8px"><button class="b sec" id="lb1">PB1: 0</button><button class="b sec" id="lb2">PB2: 0</button></div>`,
+  bind(){lbind('lmd',v=>S.m=v,'AND');[['lb1','a','PB1'],['lb2','b','PB2']].forEach(([id,k,n])=>{$('#'+id).onclick=e=>{S[k]=S[k]?0:1;e.target.textContent=n+': '+S[k];e.target.classList.toggle('sec',!S[k])}})}}}
+
+/* ===== lab3.js ===== */
+const LABP=[
+{id:'h1',g:'h',sim:simH1,mod:4,
+ t:['١. عكس الحركة بالصمام الاتجاهي DCV','1. Reversing circuit of a directional control valve'],
+ pur:['فهم عملية عكس حركة الأسطوانة بواسطة صمام اتجاهي (DCV).','To understand the reversing process of a directional control valve.'],
+ obj:['في الأنظمة الهيدروليكية يُنجَز عكس الحركة أساساً بصمام DC. وحسب متطلبات الدائرة يمكن اختيار أي نوع منه: وضعين أو ثلاثة أوضاع، أربعة مسارات أو خمسة، تشغيل يدوي أو ميكانيكي أو هيدروليكي أو كهربائي.','In hydraulic systems reversing is mainly done by a DC valve. Depending on the circuit you can choose any type: two or three positions, four or five ways; manual, mechanical, hydraulic or electrical operation.'],
+ comp:[['أسطوانة مزدوجة المفعول','Double-acting cylinder'],['صمام سولينويد 3 أوضاع 4 مسارات','3-position 4-way solenoid valve'],['صمام يدوي 3 أوضاع 5 مسارات','3-position 5-way hand valve'],['صمام أمان Relief','Pressure relief valve'],['مقياس ضغط','Pressure gauge']],
+ how:[['الصمام اليدوي 5 مسارات له 5 منافذ: المضخة P، منفذان للخزان T، ومنفذا الأسطوانة A وB، وله ثلاثة أوضاع (I وII والوسط).','The 5-way manual valve has five ports: pump P, two tank ports T, cylinder ports A and B, and three positions (I, II and centre).'],
+  ['الوضع I: يتصل P بـ A وT بـ B. يدخل الزيت جهة الغطاء (Cap) ويخرج من جهة الذراع فتمتد الأسطوانة.','Position I: P connects to A and T to B. Oil enters the cap end and leaves the rod end, so the cylinder extends.'],
+  ['الوضع II: يتصل P بـ B وT بـ A. يدخل الزيت جهة الذراع ويخرج من الغطاء فتنكمش الأسطوانة.','Position II: P connects to B and T to A. Oil enters the rod end and leaves the cap end, so the cylinder retracts.'],
+  ['الوضع الأوسط: تتوقف الأسطوانة لأن A وB مغلقان، ويذهب تدفق المضخة إلى صمام الأمان.','Centre position: the cylinder stops because A and B are blocked and the pump flow goes over the relief valve.'],
+  ['الصمام السولينويد 4/3 له منفذ خزان واحد، وله نفس الأوضاع الثلاثة. في الدائرة الكهربائية (الشكل 5) الزر PB1 يغذّي الملف Y1 (الوضع I) والزر PB2 يغذّي Y2 (الوضع II)، وعند تحريرهما يعيد النابضان البكرة إلى الوسط.','The 4/3 solenoid valve has a single tank port and the same three positions. In the electrical circuit (figure 5) button PB1 energises coil Y1 (position I) and PB2 energises Y2 (position II); when both are released the springs recentre the spool.']],
+ figs:[['h1a','الشكل 1: الدائرة الهيدروليكية للصمام اليدوي 3 أوضاع 5 مسارات (محاكاة)','Figure 1: hydraulic circuit of the 3-position 5-way manual valve (simulation)'],['h1p','الشكل 2: الدائرة في المختبر (صمام يدوي)','Figure 2: the lab circuit (manual valve)'],['h1b','الشكل 3: دائرة الصمام السولينويد (محاكاة)','Figure 3: solenoid valve circuit (simulation)'],['h1q','الشكل 4: الدائرة في المختبر (سولينويد)','Figure 4: the lab circuit (solenoid valve)'],['h1e','الشكل 5: الدائرة الكهربائية للصمام السولينويد','Figure 5: electrical circuit of the solenoid valve']],
+ obs:[['سجّل اتجاه حركة الأسطوانة لكل وضع من أوضاع الصمام وقارنه بمنافذ P وA وB وT.','Record the cylinder direction for each valve position and compare it with ports P, A, B and T.'],['راقب مقياس الضغط: أثناء الحركة ضغطه أقل من ضبط الـ Relief، وعند نهاية الشوط أو في الوضع الأوسط يرتفع إلى ضبطه.','Watch the gauge: it stays below the relief setting while moving, and rises to it at end of stroke or in the centre position.'],['قارن بين الصمام اليدوي 5/3 والسولينويد 4/3: كلاهما يعكس الحركة، والاختلاف في عدد منافذ الخزان وطريقة التشغيل.','Compare the 5/3 manual and 4/3 solenoid valves: both reverse the motion; they differ in tank ports and actuation.']],
+ why:[['لماذا لا بد من صمام الأمان رغم أن الدائرة بسيطة؟','Why is a relief valve still essential in such a simple circuit?','المضخة إيجابية الإزاحة تعطي تدفقاً ثابتاً؛ عند نهاية الشوط أو في الوضع الأوسط المغلق لا يجد الزيت مخرجاً فيرتفع الضغط بلا حد حتى ينكسر شيء. الـ Relief يفتح عند ضغطه المضبوط ويعيد الفائض إلى الخزان.','A positive-displacement pump delivers a fixed flow; at end of stroke or in a closed centre the oil has no outlet and pressure would rise until something breaks. The relief opens at its setting and returns the surplus to tank.'],
+  ['لماذا تقف الأسطوانة في الوضع الأوسط؟','Why does the cylinder stop in the centre position?','لأن المنفذين A وB مغلقان فيُحبس الزيت في جهتي المكبس، والسائل غير قابل للانضغاط عملياً فلا يتحرك المكبس.','Ports A and B are blocked so oil is trapped on both sides of the piston; the liquid is practically incompressible, so the piston cannot move.']],
+ qz:[{q:['في الوضع I (P→A وT→B) تقوم الأسطوانة بـ:','In position I (P→A, T→B) the cylinder:'],o:[['تمتد','extends'],['تنكمش','retracts'],['تتوقف','stops']],c:0,e:['الزيت يدخل جهة الغطاء ويخرج من جهة الذراع.','Oil enters the cap end and leaves from the rod end.']},
+  {q:['في الوضع الأوسط المغلق يذهب تدفق المضخة إلى:','In a closed centre the pump flow goes to:'],o:[['الأسطوانة','the cylinder'],['صمام الأمان','the relief valve'],['الفلتر فقط','the filter only']],c:1,e:['لا مخرج غيره، فيفتح عند ضغط الضبط.','There is no other outlet, so it opens at its setting.']},
+  {q:['تنشيط الملف Y2 في الدائرة الكهربائية يعطي:','Energising coil Y2 gives:'],o:[['تمدداً','extension'],['انكماشاً','retraction'],['لا شيء','nothing']],c:1,e:['Y2 يشغّل الوضع II: P→B.','Y2 selects position II: P→B.']}]},
+{id:'h2',g:'h',sim:simH2,mod:3,
+ t:['٢. قفل الدائرة بصمام عدم الرجوع الموجَّه Pilot check','2. Lock-out circuit with pilot-operated check valves'],
+ pur:['فهم طريقة عمل صمام عدم الرجوع الموجَّه بضغط خارجي (Pilot-operated check).','To understand how the pilot-operated check valve works.'],
+ obj:['الأسطوانة المقفلة بصمام Pilot check دائرة يسمح فيها صمام عدم رجوع صغير بالجريان في اتجاه واحد فقط. يوضع على مسار الجريان الرئيسي ويُفتح ويُغلق بجريان ثانوي أصغر: يُفتح عند توجيه الجريان الثانوي نحوه ويُغلق عند ابتعاده. وهو عادةً كرة أو قرص يضغط عليه نابض ويُمسك مغلقاً بضغط المائع.','A locked cylinder with a pilot check valve circuit uses a small check valve that allows flow in one direction only. It sits in the main flow path and is opened and closed by a smaller secondary flow: it opens when the secondary flow is directed towards it and closes when it is directed away. It is typically a spring-loaded ball or disc held closed by fluid pressure.'],
+ comp:[['أسطوانة مزدوجة المفعول','Double-acting cylinder'],['صمام عدم رجوع Pilot','Pilot-operated check valve'],['صمام سولينويد 3 أوضاع 4 مسارات','3-position 4-way solenoid valve'],['صمام أمان','Relief valve'],['مقياس ضغط','Pressure gauge']],
+ how:[['يوضع مانع رجوع Pilot على كل خط من خطي الأسطوانة A وB (الشكل 1).','A pilot check valve is fitted in each of the cylinder lines A and B (figure 1).'],['عند التمدد يمر الزيت بحرية عبر مانع جهة الغطاء، وضغطه نفسه يعمل كإشارة Pilot تفتح مانع جهة الذراع ليخرج الزيت إلى الخزان.','On extension oil flows freely through the cap-side check, and its pressure acts as a pilot signal that opens the rod-side check so oil can return to tank.'],['في الوضع الأوسط للصمام السولينويد لا توجد إشارة Pilot فيُغلق المانعان ويُحبس الزيت: الأسطوانة مقفلة حتى لو سُحبت بحمل خارجي، ولا تنزلق بتسرب البكرة.','In the centre position of the solenoid valve there is no pilot signal, so both checks close and trap the oil: the cylinder is locked even under an external pulling load and does not drift from spool leakage.']],
+ figs:[['h2','الشكل 1: دائرة مانعي الرجوع الموجَّهين (محاكاة)','Figure 1: pilot-operated check valve circuit (simulation)'],['h2p','الشكل 2: الدائرة في المختبر','Figure 2: the lab circuit']],
+ obs:[['شغّل الأسطوانة في الاتجاهين ثم اجعل الصمام في الوضع الأوسط وحاول تحريك المكبس: يجب أن يبقى مقفلاً.','Run the cylinder both ways, then centre the valve and try to move the piston: it should stay locked.'],['قارن مع الدائرة بدون المانعين: ستنزلق الأسطوانة ببطء بسبب تسرب البكرة.','Compare with the circuit without checks: the cylinder drifts slowly due to spool leakage.']],
+ why:[['لماذا لا يكفي الصمام الاتجاهي وحده لقفل الأسطوانة؟','Why is the directional valve alone not enough to lock the cylinder?','بكرة الصمام الاتجاهي ليست محكمة تماماً فيتسرب الزيت منها ببطء، فتتحرك الأسطوانة تحت الحمل. المانع الموجَّه يغلق بإحكام (كرة على مقعد).','A spool valve is never perfectly tight, so oil leaks slowly and the cylinder moves under load. A pilot check seals positively (ball on seat).'],
+  ['كيف يُفتح المانع في الاتجاه المعاكس؟','How does the check open in the reverse direction?','بضغط Pilot يأتي من الخط المقابل يدفع مكبساً صغيراً يرفع الكرة عن مقعدها.','Pilot pressure from the opposite line pushes a small piston that lifts the ball off its seat.']],
+ qz:[{q:['وظيفة مانع الرجوع الموجَّه في الدائرة:','The pilot check valve in this circuit:'],o:[['قفل الأسطوانة ومنع انزلاقها','locks the cylinder and prevents drifting'],['زيادة الضغط','raises pressure'],['تبريد الزيت','cools the oil']],c:0,e:['يحبس الزيت عند غياب إشارة Pilot.','It traps oil when no pilot signal is present.']},
+  {q:['أثناء التمدد يُفتح مانع جهة الذراع بـ:','During extension the rod-side check is opened by:'],o:[['نابض','a spring'],['ضغط Pilot من خط الغطاء','pilot pressure from the cap line'],['زر يدوي','a hand button']],c:1,e:['ضغط خط التغذية هو إشارة الـ Pilot.','The supply line pressure is the pilot signal.']}]},
+{id:'h3',g:'h',sim:simH3,mod:4,
+ t:['٣. ضبط سرعة المشغّل بالتحكم بالتدفق (Meter-in / Meter-out)','3. Actuator speed control by flow metering (meter-in / meter-out)'],
+ pur:['التحكم بسرعة المشغّل بخنق التدفق وإبقاء التدفق ثابتاً مستقلاً عن الضغط. (عنوان التجربة في الملزمة: Pressure Setting Circuit.)','Control an actuator speed using metering flow and keep the flow constant independent of pressure. (Title in the sheet: Pressure Setting Circuit.)'],
+ obj:['صمام التحكم بالتدفق FCV فيه مقيّد كالفتحة (Orifice) يمر الزيت عبره. وهو يتحكم بالتدفق في اتجاه واحد فقط، لذلك نضع بجانبه صمام عدم رجوع ليسمح بالجريان في الاتجاه الآخر.','The flow control valve has a restrictor like an orifice through which the oil passes. It controls flow in one direction only, so a check valve is placed beside it to allow flow in the other direction.'],
+ comp:[['أسطوانة مزدوجة المفعول','Double-acting cylinder'],['صمام سولينويد اتجاهي','Solenoid directional valve'],['صمام عدم رجوع','Check valve'],['صمام أمان','Relief valve'],['صمام تحكم بالتدفق FCV','Flow control valve'],['مقياس ضغط','Pressure gauge']],
+ how:[['Meter-in: يُوضع الخانق على مدخل الأسطوانة، فعند التمدد يكون الزيت الداخل إلى الأسطوانة عبر FCV هو المتحكَّم به (الشكلان 1 و2).','Meter-in: the throttle sits at the cylinder inlet; during extension the oil entering the cylinder through the FCV is the controlled flow (figures 1 and 2).'],['Meter-out: يُوضع الـ FCV في الطرف الآخر، فالزيت الداخل إلى الأسطوانة غير متحكَّم به بينما الزيت الراجع الخارج منها هو المتحكَّم به (الشكلان 3 و4).','Meter-out: the FCV is at the other end, so the oil going into the cylinder is not controlled whereas the return oil leaving it is (figures 3 and 4).'],['السرعة v = Q ÷ A: كلما ضاقت الفتحة قلّ التدفق المار فقلّت السرعة، ويصرّف الـ Relief الفائض من المضخة.','Speed v = Q ÷ A: the narrower the opening the less flow passes and the slower the motion; the relief dumps the surplus pump flow.'],['Meter-out أنسب للأحمال المسحوبة Overhung لأنه يولّد ضغطاً خلفياً يمنع هروب الحمل، وMeter-in للأحمال المقاومة دائماً.','Meter-out suits overrunning loads because it builds a back pressure that prevents run-away; meter-in suits always-resisting loads.']],
+ figs:[['h3a','الشكلان 1 و2: Meter-in أثناء التمدد وأثناء الانكماش','Figures 1 and 2: meter-in during extension and retraction'],['h3b','الشكلان 3 و4: Meter-out أثناء التمدد وأثناء الانكماش','Figures 3 and 4: meter-out during extension and retraction']],
+ obs:[['غيّر فتحة الـ FCV وسجّل زمن الشوط في الاتجاه المتحكَّم به ثم في الاتجاه الحر.','Change the FCV opening and record the stroke time in the controlled direction and in the free direction.'],['لاحظ أن الاتجاه الآخر يعود بأقصى سرعة عبر صمام عدم الرجوع.','Note that the other direction returns at full speed through the check valve.'],['راقب مقياس الضغط: مع الخنق يقف ضغط المضخة عند ضبط الـ Relief.','Watch the gauge: with throttling the pump pressure sits at the relief setting.']],
+ why:[['لماذا يعود المكبس بسرعة كاملة في الاتجاه غير المتحكَّم به؟','Why does the piston return at full speed in the uncontrolled direction?','لأن صمام عدم الرجوع الموازي للخانق يفتح في هذا الاتجاه فيتجاوز الزيت الفتحة الضيقة.','Because the check valve in parallel with the throttle opens in that direction and the oil bypasses the narrow opening.'],
+  ['لماذا يُفضَّل Meter-out مع الحمل المسحوب؟','Why is meter-out preferred with an overrunning load?','لأن الخانق على الخارج يولّد ضغطاً خلفياً يمسك الحمل فلا يسبق التدفق، أما Meter-in فيتركه يسحب المكبس ويحدث تكهّف.','The outlet throttle creates a back pressure that holds the load back; with meter-in the load pulls the piston ahead and cavitation can occur.']],
+ qz:[{q:['في Meter-out الخانق يتحكم بـ:','In meter-out the throttle controls:'],o:[['الزيت الداخل','the inlet oil'],['الزيت الراجع من الأسطوانة','the oil returning from the cylinder'],['ضغط المضخة','pump pressure']],c:1,e:['الداخل حر والخارج هو المتحكَّم به.','Inlet is free; the outlet is metered.']},
+  {q:['تضييق فتحة الـ FCV يؤدي إلى:','Closing the FCV further:'],o:[['زيادة السرعة','increases speed'],['تقليل السرعة وتصريف الفائض عبر الـ Relief','reduces speed and sends the surplus over the relief'],['لا تأثير','no effect']],c:1,e:['Q أقل فـ v أقل.','Less Q means less v.']},
+  {q:['أي نوع يناسب حملاً يسحب المكبس؟','Which type suits a load pulling the piston?'],o:[['Meter-in','Meter-in'],['Meter-out','Meter-out'],['كلاهما بنفس الدرجة','both equally']],c:1,e:['الضغط الخلفي يمنع الهروب.','The back pressure prevents run-away.']}]},
+{id:'h4',g:'h',sim:simH4,mod:3,
+ t:['٤. دائرة التتابع بصمام التوالي Sequence','4. Sequence action circuit of a sequence valve'],
+ pur:['فهم كيف يؤدي صمام التوالي عمليتين متتاليتين الواحدة بعد الأخرى.','To understand how the sequence valve performs two operations in sequence, one after the other.'],
+ obj:['صمام التوالي له منفذ دخل ومنفذا خرج. عند تغذية المنفذ الداخل يجري المائع مباشرة إلى المخرج 1 فتمتد الأسطوانة الأولى. وعند اكتمال تمددها يرتفع الضغط في الخط فيرتفع مخروط الصمام عن مقعده ويسمح بالجريان إلى المخرج 2 فتمتد الأسطوانة الثانية، وهكذا يتحقق التتابع بين الأسطوانتين.','The sequence valve has one inlet and two outlet ports. When fluid is supplied to the inlet it flows directly to outlet 1, so the first cylinder extends. When it finishes extending the line pressure rises, the valve poppet lifts off its seat and lets fluid reach port 2, so cylinder 2 extends; thus the sequence between the two cylinders is achieved.'],
+ comp:[['أسطوانتان مزدوجتا المفعول','2 double-acting cylinders'],['صمام توالي Sequence','Sequence valve'],['صمام عدم رجوع','Check valve'],['صمام سولينويد اتجاهي','Solenoid directional valve'],['مقياس ضغط','Pressure gauge']],
+ how:[['صمام التوالي يسمح بالجريان العكسي من المخرج 1 ولا يسمح به من المخرج 2؛ لذلك انكماش الأسطوانة الأولى ممكن بينما انكماش الثانية غير ممكن عبره.','The sequence valve allows reverse flow from port 1 but not from port 2, so cylinder 1 can retract through it whereas cylinder 2 cannot.'],['لا بد من صمام عدم رجوع يوفّر مساراً حراً لزيت الأسطوانة 2 نحو الخزان عند انكماشها.','A check valve is essential to give the oil from cylinder 2 a free path to tank when it retracts.'],['ضبط صمام التوالي يجب أن يكون أعلى من ضغط حمل الأسطوانة 1 وأقل من ضبط الـ Relief.','The sequence valve setting must be above cylinder 1 load pressure and below the relief setting.']],
+ figs:[['h4','الشكل 1: دائرة صمام التوالي أثناء التمدد (محاكاة)','Figure 1: sequence valve circuit during extension (simulation)'],['h4p','الشكل 2: الدائرة في المختبر','Figure 2: the lab circuit']],
+ obs:[['اضبط صمام التوالي وراقب المقياس: الأسطوانة 2 لا تتحرك قبل أن يصل الضغط إلى ضبط الصمام.','Adjust the sequence valve and watch the gauge: cylinder 2 does not move before the pressure reaches the valve setting.'],['جرّب ضبطاً أقل من ضغط حمل الأسطوانة 1: ستبدأ الثانية قبل أن تنتهي الأولى (خطأ تتابع).','Try a setting below cylinder 1 load pressure: the second one starts before the first finishes (sequence error).']],
+ why:[['لماذا ترتفع قراءة الضغط عند نهاية شوط الأسطوانة الأولى؟','Why does the gauge rise at the end of cylinder 1 stroke?','لأن المكبس وصل نهايته فلا يستطيع التقدم، والمضخة تستمر في التغذية فيزداد الضغط حتى يفتح صمام التوالي.','The piston reached its end and cannot advance while the pump keeps supplying, so pressure builds until the sequence valve opens.'],
+  ['لماذا نحتاج صمام عدم رجوع مع صمام التوالي؟','Why is a check valve needed with the sequence valve?','لأن صمام التوالي لا يمرّر الجريان العكسي من مخرجه الثاني، فيحتاج زيت الأسطوانة 2 إلى مسار حر للانكماش.','The valve blocks reverse flow from its second port, so the oil from cylinder 2 needs a free path to retract.']],
+ qz:[{q:['تفتح الأسطوانة الثانية للحركة عندما:','The second cylinder starts moving when:'],o:[['يصل الضغط إلى ضبط التوالي','pressure reaches the sequence setting'],['ينخفض الضغط إلى الصفر','pressure drops to zero'],['يُفتح الخزان','the tank is opened']],c:0,e:['يحس الصمام الضغط قبله.','The valve senses the pressure upstream.']},
+  {q:['إذا ضُبط التوالي أعلى من الـ Relief:','If the sequence setting is above the relief setting:'],o:[['تتحرك الأسطوانة 2 أولاً','cylinder 2 moves first'],['لن تتحرك الأسطوانة 2 أبداً','cylinder 2 never moves'],['تزداد السرعة','speed increases']],c:1,e:['الضغط لا يتجاوز ضبط الـ Relief.','Pressure cannot exceed the relief setting.']}]},
+{id:'p1',g:'p',sim:simP1,mod:5,
+ t:['١. توليد الفراغ ووسادة الهواء','1. Vacuum generation and air bearing'],
+ pur:['فهم توليد الفراغ بالهواء، ووسادة الهواء (Air bearing)، ومولّد الفراغ.','To understand air vacuum generation, the air bearing and the vacuum generator.'],
+ obj:['الفراغ هو غياب جزئي أو كلي للضغط الجوي. حين يساوي الضغط داخل حاوية مغلقة 0 kPa (مقاس) يتساوى الضغط داخلها وخارجها عند 101.3 kPa، وحين يقل الضغط داخلها عن الجوي يوجد فراغ. وسادة الهواء مشغّل يقلل أو يلغي الاحتكاك بين الوسادة وسطح العمل: يدخل الهواء من منفذ الدخل ويخرج من ثقب صغير في أحد جوانبها فيتكوّن ضغط في الجيب الهوائي بين الوسادة والسطح الناعم فيقل الاحتكاك.','Vacuum is the partial or complete absence of atmospheric pressure. When the pressure inside a sealed container is 0 kPa gauge the inside and outside are equal at 101.3 kPa; when the pressure inside is below atmospheric a vacuum exists. An air bearing is an actuator that reduces or eliminates friction between the bearing and the work surface: air enters through the inlet port and exhausts through a small hole in one side, creating pressure in the air pocket between the bearing and the smooth surface, which reduces friction.'],
+ comp:[['وحدة تهيئة الهواء','Conditioning unit'],['مقياس ضغط','Pressure gauge'],['وسادة هواء','Air bearing']],
+ how:[['يُولَّد الفراغ بمولّد Venturi: يمر الهواء المضغوط في اختناق فتزداد سرعته ويقل ضغطه الساكن (برنولي) دون الجوي فيسحب الهواء من الحجرة المتصلة به.','Vacuum is produced with a venturi generator: compressed air accelerates through a throat and its static pressure drops below atmospheric (Bernoulli), drawing air out of the connected chamber.'],['وسادة الهواء ترفع حملاً بقوة F = p × A الناتجة عن ضغط الهواء في الجيب على مساحة الوسادة.','The air bearing lifts a load with force F = p × A from the air pressure in the pocket acting on the bearing area.']],
+ figs:[['p1a','الشكل 1: مخطط دائرة الفراغ','Figure 1: schematic of the vacuum circuit'],['p1b','الشكل 2: مولّد الفراغ في المختبر','Figure 2: the vacuum generator circuit in the lab']],
+ obs:[['سجّل قراءة المقياس لضغط التغذية وقراءة الفراغ.','Record the gauge at the supply pressure and the vacuum reading.'],['لاحظ رفع الوسادة للحمل وانخفاض قوة الاحتكاك عند فتح الهواء.','Observe the bearing lifting the load and the friction dropping when air is turned on.']],
+ why:[['لماذا ينخفض الضغط عند الاختناق؟','Why does the pressure fall at the throat?','حفظ الطاقة (برنولي): زيادة السرعة تعني زيادة طاقة الحركة على حساب طاقة الضغط.','Energy conservation (Bernoulli): higher speed means more kinetic energy at the expense of pressure energy.'],
+  ['لماذا تقل الاحتكاكات مع وسادة الهواء؟','Why does an air bearing reduce friction?','لأن طبقة الهواء تفصل الوسادة عن السطح فلا يوجد تماس صلب.','A film of air separates the bearing from the surface so there is no solid contact.']],
+ qz:[{q:['الفراغ يعني أن الضغط:','Vacuum means the pressure is:'],o:[['أقل من الجوي','below atmospheric'],['أعلى من الجوي','above atmospheric'],['يساوي الجوي','equal to atmospheric']],c:0,e:['أي ضغط مقاس سالب.','That is, a negative gauge pressure.']},
+  {q:['قوة رفع وسادة الهواء تحسب من:','The lift force of an air bearing is found from:'],o:[['F = p × A','F = p × A'],['F = m × v','F = m × v'],['F = p / A','F = p / A']],c:0,e:['الضغط × المساحة.','Pressure × area.']}]},
+{id:'p2',g:'p',sim:simP2,mod:5,
+ t:['٢. دائرة هوائية أساسية بصمام NO / NC','2. A basic pneumatic circuit using NO / NC valves'],
+ pur:['فهم الدائرة الهوائية الأساسية بصمام اتجاهي، ووصف عمل الصمام المفتوح عادةً NO والمغلق عادةً NC بزر الضغط.','To understand a basic pneumatic circuit using a directional valve and to describe the operation of normally open (NO) and normally closed (NC) push-button valves.'],
+ obj:['تحوّل أنظمة طاقة الموائع الطاقة الميكانيكية إلى طاقة مائعية ثم تعيدها إلى ميكانيكية لإنجاز شغل مفيد. والأجهزة التي تحوّل طاقة المائع المضغوط إلى ميكانيكية هي المشغّلات: أسطوانات ومحركات. الصمامات الاتجاهية DCV توقف الجريان وتتحكم باتجاهه وتُصنَّف بعدد الأوضاع والمسارات والمنافذ.\nفي هذه الدائرة يُسحب الهواء من الجو بالضاغط ويُضغط في الخزان، وعند تشغيل الـ DCV يمر الهواء إلى الجهة A من الأسطوانة فتمتد ويخرج هواء الجهة B إلى الجو (الشكل 1). كما نستعمل جهاز الخط الطويل (Long line device): أنبوب طويل رفيع القطر يحاكي احتكاك الخطوط الطويلة في شبكات الهواء المضغوط (الشكل 2).','Fluid power systems convert mechanical energy into fluid energy and then back into mechanical energy to do useful work. The devices that convert pressurised fluid energy into mechanical energy are actuators: cylinders and motors. DCVs stop and control the direction of flow and are classified by number of positions, ways and ports.\nIn this circuit air is drawn from the atmosphere by the compressor and compressed in the receiver; when the DCV is operated air flows to side A of the cylinder, which extends, while the air from side B is exhausted to atmosphere (figure 1). A long-line device, a long small-diameter tube, simulates the friction of long lines in compressed-air distribution systems (figure 2).'],
+ comp:[['وحدة تهيئة الهواء','Conditioning unit'],['مقياس ضغط','Pressure gauge'],['وسادة هواء','Air bearing'],['أسطوانة مفردة المفعول','Single-acting cylinder'],['جهاز الخط الطويل','Long line device'],['صمام اتجاهي DCV','Directional control valve']],
+ how:[['صمام NC: مغلق في وضعه الطبيعي، ويفتح عند الضغط على الزر فيمر الهواء إلى الأسطوانة وتعود بالنابض عند تحرير الزر.','NC valve: closed at rest; pressing the button opens it, air reaches the cylinder, and the spring returns it on release.'],['صمام NO: مفتوح في وضعه الطبيعي، والضغط على الزر يقطع الهواء ويفتح العادم فتعود الأسطوانة بالنابض.','NO valve: open at rest; pressing the button cuts the air and opens the exhaust so the spring retracts the cylinder.'],['الخط الطويل يضيف مقاومة احتكاك وحجماً فيتأخر بناء الضغط وتتباطأ استجابة الأسطوانة.','A long line adds friction and volume, so pressure builds later and the cylinder responds more slowly.']],
+ figs:[['p2a','الشكل 1: سريان الهواء في الدائرة الأساسية','Figure 1: air flow in the fundamental circuit'],['p2b','الشكل 2: مخطط دائرة بجهاز الخط الطويل','Figure 2: schematic of a circuit with the long-line device']],
+ obs:[['قارن سلوك الأسطوانة مع صمام NO وصمام NC عند الضغط على الزر وتحريره.','Compare the cylinder behaviour with NO and NC valves when pressing and releasing the button.'],['أضف الخط الطويل ولاحظ تأخر الاستجابة.','Add the long line and note the response lag.']],
+ why:[['لماذا ترجع الأسطوانة مفردة المفعول وحدها؟','Why does a single-acting cylinder return by itself?','لأن نابضاً داخلها يدفع المكبس للخلف حين يُفرَّغ الهواء من الحجرة.','A spring inside pushes the piston back when the air is exhausted from the chamber.'],
+  ['لماذا يتأخر عمل الأسطوانة مع الخط الطويل؟','Why does the cylinder lag with a long line?','الهواء قابل للانضغاط وفي الخط حجم واحتكاك يجب أن يمتلئ ويتغلب على الاحتكاك قبل أن يرتفع الضغط في الحجرة.','Air is compressible and the line has volume and friction that must be filled and overcome before the chamber pressure rises.']],
+ qz:[{q:['صمام NC يمرر الهواء:','An NC valve passes air:'],o:[['عند الضغط على الزر','when the button is pressed'],['دائماً','always'],['عند تحرير الزر فقط','only when released']],c:0,e:['مغلق في الوضع الطبيعي.','It is closed in its normal state.']},
+  {q:['وظيفة جهاز الخط الطويل:','The long-line device is used to:'],o:[['محاكاة احتكاك الخطوط الطويلة','simulate the friction of long lines'],['تنظيف الهواء','clean the air'],['رفع الضغط','raise the pressure']],c:0,e:['يُظهر تأخر الاستجابة.','It shows the response lag.']}]},
+{id:'p3',g:'p',sim:simP3,mod:5,
+ t:['٣. التحكم غير المباشر بصمام Pilot','3. Indirect control using a pilot-operated valve'],
+ pur:['فهم الصمامات الموجَّهة بإشارة هواء Pilot باستخدام أسطوانة مزدوجة المفعول.','To understand pilot-operated valves using a double-acting cylinder.'],
+ obj:['الفرق الرئيسي بين الصمام الاتجاهي الموجَّه والمباشر هو كيفية إزاحة البكرة: في الموجَّه تحل إشارة هواء محل القوى الميكانيكية. أما الهيكل والبكرة فمتشابهان حتى إنهما يتبادلان غالباً. الصمامات الموجَّهة تكون 3 مسارات أو 4 (أربعة أو خمسة منافذ)، بوضعين أو ثلاثة. صمام 3 مسارات يتحكم عن بعد بمشغّل في اتجاه واحد ثم يفرّغ، وصمام 4 مسارات يتحكم في الاتجاهين ويفرّغ الخطين.\nالصمام ثنائي الـ Pilot له Pilot عند كل طرف، ولا بد من تفريغ أحدهما قبل أن يزيح الآخر البكرة. وغياب نوابض الإرجاع يعني أن موضع البكرة يبقى محفوظاً (ذاكرة) دون الإبقاء على ضغط Pilot. في هذه التجربة نعمل على صمام ثنائي الـ Pilot 4 مسارات وضعين 5 منافذ.','The main difference between pilot-operated and direct-operated directional valves is how the spool is shifted: an air signal replaces the mechanical forces. Housings and spools are so alike they are often interchangeable. Pilot valves can be 3-way or 4-way (4 or 5 ports), 2- or 3-position. 3-way pilot valves remotely control an actuator in one direction then exhaust; 4-way pilot valves control it in both directions and exhaust both working lines.\nA double-pilot valve has a pilot at each end; one pilot must be exhausted before the other can shift the spool. The lack of return springs means the spool position is maintained (memorised) without keeping pilot pressure. In this experiment we use a double-pilot 4-way, 2-position, 5-port valve.'],
+ comp:[['صمام موجَّه Pilot','Pilot-operated valve'],['وحدة تهيئة الهواء','Conditioning unit'],['مقياس ضغط','Pressure gauge'],['صمام اتجاهي (أزرار)','Directional control valve (buttons)']],
+ how:[['زر (صمام 3/2 صغير) يعطي إشارة هواء إلى الـ Pilot 14 فتنتقل البكرة ويتصل 1 بـ 4 فتمتد الأسطوانة.','A small 3/2 button valve sends an air signal to pilot 14; the spool shifts and 1 connects to 4 so the cylinder extends.'],['إشارة على Pilot 12 تعيد البكرة فيتصل 1 بـ 2 فتنكمش.','A signal on pilot 12 shifts it back so 1 connects to 2 and the cylinder retracts.'],['ببساطة: إشارة صغيرة (قدرة قليلة) تتحكم عن بعد بتدفق كبير للمشغّل.','In short: a small signal (little power) remotely controls a large actuator flow.']],
+ figs:[['p3a','الشكل 1: مخطط دائرة الصمام الموجَّه','Figure 1: schematic of a pilot-operated valve circuit'],['p3b','الشكل 2: الدائرة في المختبر','Figure 2: the lab circuit']],
+ obs:[['اضغط زر الـ 14 لحظة ثم أفلته: هل تكمل الأسطوانة التمدد؟ (نعم: ذاكرة).','Press the 14 button briefly then release: does the cylinder keep extending? (Yes: memory).'],['ماذا يحدث إذا أُعطيت الإشارتان معاً؟ لا بد من إلغاء إحداهما قبل الأخرى.','What happens if both signals are given together? One must be removed before the other can act.']],
+ why:[['لماذا لا نحتاج إلى بقاء الإشارة؟','Why does the signal not need to be maintained?','لعدم وجود نابض إرجاع، فبعد انتقال البكرة تبقى في موضعها بالاحتكاك والإغلاق، وهذه هي وظيفة الذاكرة.','With no return spring the spool stays where it was shifted; that is the memory function.'],
+  ['ما فائدة التحكم غير المباشر؟','What is the benefit of indirect control?','تشغيل صمامات كبيرة وأحمال كبيرة بإشارة صغيرة وبعيدة وبقدرة قليلة.','Large valves and loads can be operated by a small remote low-power signal.']],
+ qz:[{q:['الصمام ثنائي الـ Pilot بدون نابض:','A double-pilot valve without a spring:'],o:[['يحتفظ بآخر وضع','keeps its last position'],['يعود دائماً للمنتصف','always returns to centre'],['لا يعمل','does not work']],c:0,e:['وظيفة الذاكرة.','Memory function.']},
+  {q:['في الدائرة المرسومة إشارة على 12 تعني:','In the drawn circuit a signal on 12 means:'],o:[['1→2 (انكماش)','1→2 (retract)'],['1→4 (تمدد)','1→4 (extend)'],['لا تغيير','no change']],c:0,e:['14 للتمدد و12 للانكماش.','14 extends and 12 retracts.']}]},
+{id:'p4',g:'p',sim:simP4,mod:5,
+ t:['٤. التحكم باتجاه وسرعة الأسطوانات','4. Directional and speed control of cylinders'],
+ pur:['تعلّم التحكم باتجاه الأسطوانات وسرعتها.','To learn how to control the direction and speed of cylinders.'],
+ obj:['تُستعمل صمامات التحكم بالتدفق لضبط سرعة المشغّلات الهوائية، وللتحكم بتمدد الأسطوانة وانكماشها. ويُوصَل غالباً صمام عدم رجوع مع صمام التدفق لإتاحة شوط رجوع سريع. في هذه التجربة نبني دائرة تتحكم باتجاه وسرعة الأسطوانة المزدوجة المفعول والمحرك الهوائي (الأشكال 1 و2 و3).','Flow control valves are commonly used to control the speed of fluid power actuators and the extension and retraction of the cylinder. A check valve is often connected with the flow control valve to allow a rapid return stroke. In this experiment we set up a circuit that controls both direction and speed of the double-acting cylinder and the pneumatic motor (figures 1, 2 and 3).'],
+ comp:[['صمام تحكم بالتدفق','Flow control valve'],['وحدة تهيئة الهواء','Conditioning unit'],['مقياس ضغط','Pressure gauge'],['صمام اتجاهي','Directional control valve'],['أسطوانة مزدوجة المفعول','Double-acting cylinder'],['صمام موجَّه Pilot','Pilot-operated valve']],
+ how:[['صمام DCV (موجَّه) يحدد اتجاه الأسطوانة، وصمام FCV لكل اتجاه يحدد سرعته.','The (pilot) DCV selects the cylinder direction and an FCV for each direction sets its speed.'],['سرعة الأسطوانة تقريباً v = Q ÷ A وزمن الشوط t = L ÷ v، فتضييق الـ FCV يزيد زمن الشوط.','Cylinder speed is roughly v = Q ÷ A and stroke time t = L ÷ v, so closing the FCV lengthens the stroke time.'],['في الهوائيات يُفضَّل غالباً خنق العادم (Meter-out) لأن الهواء قابل للانضغاط، فالخنق على التغذية يعطي حركة متقطعة.','In pneumatics exhaust throttling 
